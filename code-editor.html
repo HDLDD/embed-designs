@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>代码编辑器 — 嵌入式开发平台</title>
+    <style>
+        :root {
+            --bg-primary: #ffffff; --bg-secondary: #f8fafc; --bg-tertiary: #f1f5f9; --bg-elevated: #ffffff;
+            --bg-editor: #1e1e2e; --bg-editor-gutter: #181825; --bg-panel: #181825;
+            --text-primary: #0f172a; --text-secondary: #475569; --text-tertiary: #94a3b8; --text-inverse: #ffffff;
+            --text-code: #cdd6f4; --text-code-keyword: #cba6f7; --text-code-string: #a6e3a1; --text-code-comment: #6c7086; --text-code-type: #89b4fa; --text-code-number: #fab387; --text-code-function: #89dceb;
+            --border-default: #e2e8f0; --border-strong: #cbd5e1; --border-focus: #3b82f6; --border-panel: rgba(255,255,255,0.06);
+            --accent-blue: #3b82f6; --accent-blue-hover: #2563eb; --accent-blue-light: #eff6ff;
+            --accent-green: #10b981; --accent-green-light: #ecfdf5;
+            --accent-orange: #f59e0b; --accent-orange-light: #fffbeb;
+            --accent-red: #ef4444; --accent-red-light: #fef2f2;
+            --accent-purple: #8b5cf6; --accent-purple-light: #f5f3ff;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05); --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1);
+            --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px;
+            --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
+            --font-mono: 'JetBrains Mono', 'Fira Code', monospace; --font-sans: 'Inter', -apple-system, sans-serif;
+            --transition-fast: 150ms ease; --sidebar-width: 240px; --header-height: 56px;
+        }
+        [data-theme="dark"] {
+            --bg-primary: #0f172a; --bg-secondary: #1e293b; --bg-tertiary: #334155; --bg-elevated: #1e293b;
+            --text-primary: #f1f5f9; --text-secondary: #94a3b8; --text-tertiary: #64748b; --text-inverse: #0f172a;
+            --border-default: #334155; --border-strong: #475569; --border-focus: #60a5fa;
+            --accent-blue-light: #1e3a5f; --accent-green-light: #064e3b; --accent-orange-light: #78350f; --accent-red-light: #7f1d1d; --accent-purple-light: #4c1d95;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: var(--font-sans); background: var(--bg-secondary); color: var(--text-primary); }
+        .app-layout { display: flex; min-height: 100vh; }
+
+        /* Sidebar */
+        .sidebar { width: var(--sidebar-width); background: var(--bg-primary); border-right: 1px solid var(--border-default); position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; display: flex; flex-direction: column; }
+        .sidebar-logo { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border-default); display: flex; align-items: center; gap: var(--space-3); }
+        .sidebar-logo .logo-icon { width: 32px; height: 32px; background: var(--accent-blue); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; }
+        .sidebar-logo .logo-text { font-size: 15px; font-weight: 600; }
+        .sidebar-nav { flex: 1; padding: var(--space-4) var(--space-3); overflow-y: auto; }
+        .nav-section { margin-bottom: var(--space-6); }
+        .nav-section-title { font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; padding: 0 var(--space-3); margin-bottom: var(--space-2); }
+        .nav-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); color: var(--text-secondary); text-decoration: none; font-size: 14px; transition: all var(--transition-fast); }
+        .nav-item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .nav-item.active { background: var(--accent-blue-light); color: var(--accent-blue); font-weight: 500; }
+        .nav-item .icon { width: 20px; text-align: center; font-size: 16px; }
+        .sidebar-footer { padding: var(--space-4); border-top: 1px solid var(--border-default); }
+        .user-info { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
+        .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent-purple); display: flex; align-items: center; justify-content: center; color: white; font-size: 14px; font-weight: 600; }
+        .user-name { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+        .user-plan { font-size: 12px; color: var(--text-tertiary); }
+
+        /* Main */
+        .main-content { flex: 1; margin-left: var(--sidebar-width); display: flex; flex-direction: column; }
+        .top-bar { height: var(--header-height); background: var(--bg-primary); border-bottom: 1px solid var(--border-default); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-6); position: sticky; top: 0; z-index: 50; }
+        .breadcrumb { display: flex; align-items: center; gap: var(--space-2); font-size: 14px; color: var(--text-secondary); }
+        .breadcrumb a { color: var(--text-secondary); text-decoration: none; }
+        .breadcrumb .current { color: var(--text-primary); font-weight: 500; }
+        .top-bar-right { display: flex; align-items: center; gap: var(--space-3); }
+        .icon-btn { width: 36px; height: 36px; border-radius: var(--radius-md); border: none; background: transparent; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: all var(--transition-fast); }
+        .icon-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .btn { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); font-size: 14px; font-weight: 500; border: none; border-radius: 20px; cursor: pointer; transition: all var(--transition-fast); }
+        .btn-md { padding: var(--space-2) var(--space-4); font-size: 14px; }
+        .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: var(--text-inverse); }
+        .btn-primary:hover { background: linear-gradient(135deg, #5558e6, #7c4ddf); }
+        .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-default); }
+        .btn-ghost { background: transparent; color: var(--text-secondary); border: 1px solid var(--border-default); }
+        .btn-ghost:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .btn-success { background: var(--accent-green); color: white; }
+        .btn-success:hover { background: #059669; }
+
+        /* Tooltip */
+        [data-tooltip] { position: relative; }
+        [data-tooltip]::after {
+            content: attr(data-tooltip);
+            position: absolute; bottom: calc(100% + 6px); left: 50%;
+            transform: translateX(-50%);
+            padding: 4px 8px; border-radius: var(--radius-sm);
+            background: #1e293b; color: #f1f5f9;
+            font-size: 11px; white-space: nowrap;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.15s ease;
+            z-index: 1000;
+        }
+        [data-tooltip]:hover::after { opacity: 1; }
+
+        /* Toast */
+        .toast-container {
+            position: fixed; top: var(--space-6); right: var(--space-6);
+            z-index: 9999; display: flex; flex-direction: column; gap: var(--space-3);
+        }
+        .toast {
+            display: flex; align-items: center; gap: var(--space-3);
+            padding: var(--space-3) var(--space-5);
+            background: var(--bg-elevated); border: 1px solid var(--border-default);
+            border-radius: 16px; box-shadow: var(--shadow-md);
+            font-size: 13px; font-weight: 500; color: var(--text-primary);
+            animation: toastIn 0.3s ease-out;
+            min-width: 240px;
+        }
+        .toast.toast-success { border-left: 3px solid var(--accent-green); }
+        .toast.toast-error { border-left: 3px solid var(--accent-red); }
+        .toast.toast-info { border-left: 3px solid var(--accent-blue); }
+        .toast.toast-exit { animation: toastOut 0.25s ease-in forwards; }
+        .toast-icon { font-size: 16px; flex-shrink: 0; }
+        .toast-success .toast-icon { color: var(--accent-green); }
+        .toast-error .toast-icon { color: var(--accent-red); }
+        .toast-info .toast-icon { color: var(--accent-blue); }
+        .toast-close {
+            margin-left: auto; background: none; border: none;
+            color: var(--text-tertiary); cursor: pointer; font-size: 14px;
+            padding: 2px; border-radius: 4px;
+        }
+        .toast-close:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes toastOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(20px); } }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+            display: flex; align-items: center; justify-content: center;
+            backdrop-filter: blur(8px);
+            z-index: 9000; animation: fadeIn 0.2s ease-out;
+        }
+        .modal {
+            background: var(--bg-elevated); border: 1px solid var(--border-default);
+            border-radius: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 90%; max-width: 420px;
+            animation: slideUp 0.25s ease-out;
+        }
+        .modal-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: var(--space-4) var(--space-5);
+            border-bottom: 1px solid var(--border-default);
+        }
+        .modal-title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+        .modal-close {
+            background: none; border: none; font-size: 18px;
+            color: var(--text-tertiary); cursor: pointer;
+            width: 32px; height: 32px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .modal-close:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .modal-body { padding: var(--space-5); }
+        .modal-footer {
+            display: flex; justify-content: flex-end; gap: var(--space-3);
+            padding: var(--space-4) var(--space-5);
+            border-top: 1px solid var(--border-default);
+        }
+        .select {
+            padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default);
+            border-radius: 12px; background: var(--bg-primary);
+            color: var(--text-primary); font-size: 14px; outline: none;
+        }
+        .select:focus { border-color: var(--border-focus); }
+        .tag { display: inline-flex; align-items: center; padding: 2px var(--space-2); font-size: 12px; font-weight: 500; border-radius: var(--radius-sm); }
+        .tag-green { background: var(--accent-green-light); color: var(--accent-green); }
+        .tag-blue { background: var(--accent-blue-light); color: var(--accent-blue); }
+
+        /* ==================== THREE-PANEL WORKSPACE ==================== */
+        .workspace { display: flex; flex: 1; height: calc(100vh - var(--header-height)); overflow: hidden; }
+
+        /* -- Left Panel: File Tree -- */
+        .panel-left {
+            width: 260px; min-width: 220px;
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border-panel);
+            display: flex; flex-direction: column;
+        }
+        .panel-header {
+            padding: var(--space-3) var(--space-4);
+            border-bottom: 1px solid var(--border-panel);
+            font-size: 11px; font-weight: 600;
+            font-variant: small-caps; letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: var(--text-tertiary);
+            display: flex; align-items: center; justify-content: space-between;
+            user-select: none;
+        }
+        .panel-header .panel-label { display: flex; align-items: center; gap: var(--space-2); }
+
+        .file-tree { flex: 1; overflow-y: auto; padding: var(--space-2) 0; font-size: 13px; }
+        .file-tree::-webkit-scrollbar { width: 5px; }
+        .file-tree::-webkit-scrollbar-track { background: transparent; }
+        .file-tree::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 4px; }
+        .file-tree::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.14); }
+
+        .tree-item {
+            display: flex; align-items: center; gap: var(--space-2);
+            padding: 5px var(--space-4) 5px var(--space-3);
+            cursor: pointer; color: rgba(205,214,244,0.6);
+            font-size: 13px; position: relative;
+            transition: background var(--transition-fast), color var(--transition-fast);
+            border-left: 2px solid transparent;
+        }
+        .tree-item:hover { background: rgba(255,255,255,0.03); color: rgba(205,214,244,0.85); }
+        .tree-item.active {
+            background: rgba(59,130,246,0.12);
+            color: #cdd6f4;
+            border-left-color: var(--accent-blue);
+        }
+        .tree-item.active .tree-icon { color: #89b4fa; }
+
+        .tree-icon { width: 18px; text-align: center; font-size: 14px; flex-shrink: 0; }
+        .tree-icon.folder { color: #89b4fa; }
+        .tree-icon.folder-core { color: #89b4fa; }
+        .tree-icon.folder-assets { color: #f9e2af; }
+        .tree-icon.folder-lib { color: #a6e3a1; }
+        .tree-icon.file-c { color: #89b4fa; }
+        .tree-icon.file-h { color: #cba6f7; }
+        .tree-icon.file-config { color: #f9e2af; }
+        .tree-icon.file-build { color: #f38ba8; }
+        .tree-icon.file-generic { color: #6c7086; }
+
+        .tree-indent-1 { padding-left: var(--space-8); }
+        .tree-indent-2 { padding-left: var(--space-10); }
+        .tree-indent-3 { padding-left: var(--space-12); }
+
+        .tree-indent-guide {
+            position: absolute; left: 22px; top: 0; bottom: 0;
+            width: 1px; background: rgba(255,255,255,0.04);
+        }
+
+        .tree-item .file-label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tree-item .file-badge {
+            font-size: 10px; padding: 1px 5px; border-radius: 3px;
+            background: rgba(137,180,250,0.15); color: #89b4fa;
+            display: none;
+        }
+        .tree-item.active .file-badge { display: inline-block; }
+
+        /* -- Center Panel: Code Editor -- */
+        .panel-center { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+        /* Editor Tabs */
+        .editor-tabs {
+            display: flex;
+            background: #11111b;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            overflow-x: auto; user-select: none;
+        }
+        .editor-tabs::-webkit-scrollbar { height: 0; }
+        .editor-tab {
+            display: flex; align-items: center; gap: var(--space-2);
+            padding: var(--space-2) var(--space-4);
+            font-size: 12px; color: #585b70;
+            cursor: pointer;
+            border-right: 1px solid rgba(255,255,255,0.04);
+            white-space: nowrap;
+            transition: all var(--transition-fast);
+            position: relative;
+        }
+        .editor-tab:hover { color: #a6adc8; background: rgba(255,255,255,0.02); }
+        .editor-tab.active {
+            color: #cdd6f4;
+            background: var(--bg-editor);
+        }
+        .editor-tab.active::after {
+            content: '';
+            position: absolute; bottom: 0; left: 0; right: 0;
+            height: 2px; background: var(--accent-blue);
+        }
+        .editor-tab .tab-icon { font-size: 12px; }
+        .editor-tab .close {
+            opacity: 0; font-size: 13px; margin-left: var(--space-1);
+            width: 18px; height: 18px; border-radius: 4px;
+            display: flex; align-items: center; justify-content: center;
+            transition: all var(--transition-fast);
+        }
+        .editor-tab .close:hover { background: rgba(239,68,68,0.3); color: #f38ba8; }
+        .editor-tab:hover .close { opacity: 0.6; }
+
+        /* Editor Container */
+        .editor-container {
+            flex: 1; display: flex;
+            background: var(--bg-editor);
+            overflow: auto; position: relative;
+        }
+        .editor-container::-webkit-scrollbar { width: 8px; height: 8px; }
+        .editor-container::-webkit-scrollbar-track { background: transparent; }
+        .editor-container::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 4px; border: 2px solid transparent; background-clip: padding-box; }
+        .editor-container::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.14); background-clip: padding-box; }
+        .editor-container::-webkit-scrollbar-corner { background: transparent; }
+
+        /* Line Numbers */
+        .line-numbers {
+            padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+            text-align: right;
+            color: #585b70;
+            font-family: var(--font-mono); font-size: 13px; line-height: 1.7;
+            user-select: none;
+            background: var(--bg-editor-gutter);
+            border-right: 1px solid rgba(255,255,255,0.06);
+            min-width: 52px;
+            position: sticky; left: 0; z-index: 2;
+        }
+        .line-numbers .line-num { display: block; }
+        .line-numbers .line-num.active-line { color: #cdd6f4; font-weight: 500; }
+
+        /* Code Content */
+        .code-content {
+            flex: 1;
+            padding: var(--space-4) var(--space-6);
+            font-family: var(--font-mono); font-size: 13px; line-height: 1.7;
+            color: var(--text-code);
+            white-space: pre; overflow-x: auto;
+            position: relative;
+        }
+        .code-line {
+            display: block;
+            min-height: 1.7em;
+            position: relative;
+            padding: 0 var(--space-2);
+            border-radius: 2px;
+        }
+        .code-line.active-line {
+            background: rgba(255,255,255,0.03);
+        }
+
+        /* Syntax highlighting */
+        .keyword { color: #cba6f7; }
+        .type { color: #89b4fa; }
+        .string { color: #a6e3a1; }
+        .comment { color: #6c7086; font-style: italic; }
+        .number { color: #fab387; }
+        .function { color: #89dceb; }
+        .include { color: #f38ba8; }
+        .macro { color: #fab387; }
+        .preprocessor { color: #f38ba8; }
+        .operator { color: #89dceb; }
+        .punctuation { color: #9399b2; }
+
+        /* Cursor blink */
+        .cursor {
+            display: inline-block;
+            width: 2px; height: 1.2em;
+            background: #f5e0dc;
+            animation: cursorBlink 1.06s step-end infinite;
+            vertical-align: text-bottom;
+            margin-left: -1px;
+        }
+        @keyframes cursorBlink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Minimap placeholder */
+        .minimap {
+            width: 60px; min-width: 60px;
+            background: var(--bg-editor);
+            border-left: 1px solid rgba(255,255,255,0.04);
+            position: relative; overflow: hidden;
+            opacity: 0.5;
+        }
+        .minimap-content {
+            padding: var(--space-3) var(--space-2);
+            font-family: var(--font-mono);
+            font-size: 1.5px; line-height: 2px;
+            color: rgba(205,214,244,0.3);
+            white-space: pre;
+            transform: scaleY(0.9);
+        }
+        .minimap-viewport {
+            position: absolute; top: 12px; left: 0; right: 0;
+            height: 80px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 2px;
+        }
+
+        /* -- Bottom Panels: Trace & Output -- */
+        .panel-bottom-wrapper {
+            display: flex; flex-direction: column;
+            border-top: 1px solid var(--border-panel);
+            background: var(--bg-panel);
+        }
+
+        /* Tab Bar */
+        .panel-bottom-tabs {
+            display: flex;
+            background: #11111b;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            user-select: none;
+        }
+        .panel-bottom-tab {
+            padding: var(--space-2) var(--space-4);
+            font-size: 12px; font-weight: 500;
+            color: #585b70;
+            cursor: pointer;
+            position: relative;
+            transition: color var(--transition-fast);
+            display: flex; align-items: center; gap: var(--space-2);
+        }
+        .panel-bottom-tab:hover { color: #a6adc8; }
+        .panel-bottom-tab.active { color: #cdd6f4; }
+        .panel-bottom-tab.active::after {
+            content: '';
+            position: absolute; bottom: 0; left: 0; right: 0;
+            height: 2px; background: var(--accent-blue);
+        }
+        .panel-bottom-tab .tab-count {
+            font-size: 10px; padding: 1px 6px; border-radius: 8px;
+            background: rgba(255,255,255,0.06); color: #585b70;
+        }
+        .panel-bottom-tab.active .tab-count { background: rgba(59,130,246,0.2); color: #89b4fa; }
+
+        .panel-bottom-content { flex: 1; overflow-y: auto; }
+        .panel-bottom-content::-webkit-scrollbar { width: 5px; }
+        .panel-bottom-content::-webkit-scrollbar-track { background: transparent; }
+        .panel-bottom-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 4px; }
+
+        /* Trace Items */
+        .trace-item {
+            display: flex; align-items: flex-start; gap: var(--space-3);
+            padding: var(--space-2) var(--space-4);
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            cursor: pointer;
+            transition: background var(--transition-fast);
+        }
+        .trace-item:hover { background: rgba(255,255,255,0.03); }
+        .trace-icon { width: 20px; height: 20px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; margin-top: 1px; }
+        .trace-icon.trace-blue { background: rgba(137,180,250,0.15); color: #89b4fa; }
+        .trace-icon.trace-green { background: rgba(166,227,161,0.15); color: #a6e3a1; }
+        .trace-icon.trace-purple { background: rgba(203,166,247,0.15); color: #cba6f7; }
+        .trace-info { flex: 1; min-width: 0; }
+        .trace-title { font-size: 12px; font-weight: 500; color: #cdd6f4; margin-bottom: 2px; }
+        .trace-desc { font-size: 11px; color: #585b70; line-height: 1.5; }
+        .trace-meta { display: flex; align-items: center; gap: var(--space-3); margin-top: 3px; }
+        .trace-ref {
+            font-family: var(--font-mono); font-size: 11px;
+            color: #89b4fa; background: rgba(137,180,250,0.08);
+            padding: 1px 6px; border-radius: 3px;
+        }
+        .trace-lineno {
+            font-family: var(--font-mono); font-size: 11px;
+            color: #585b70;
+        }
+
+        /* Output Terminal */
+        .output-terminal {
+            padding: var(--space-3) var(--space-4);
+            font-family: var(--font-mono); font-size: 12px;
+            color: #a6e3a1;
+            background: #0c0c14;
+            min-height: 100%;
+            line-height: 1.6;
+        }
+        .output-line { padding: 1px 0; white-space: pre; }
+        .output-line.cmd { color: #6c7086; }
+        .output-line.info { color: #9399b2; }
+        .output-line.success { color: #a6e3a1; }
+        .output-line.error { color: #f38ba8; }
+        .output-line.warning { color: #f9e2af; }
+        .output-line.highlight { color: #89b4fa; }
+        .output-prompt { color: #cba6f7; }
+
+        /* -- Right Panel: Build Info -- */
+        .panel-right {
+            width: 300px; min-width: 260px;
+            background: var(--bg-panel);
+            border-left: 1px solid var(--border-panel);
+            display: flex; flex-direction: column;
+        }
+
+        /* Build Status Badge */
+        .build-status-badge {
+            display: flex; align-items: center; gap: var(--space-2);
+            padding: var(--space-3) var(--space-4);
+            border-bottom: 1px solid var(--border-panel);
+        }
+        .build-status-icon {
+            width: 28px; height: 28px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; font-weight: 700;
+            animation: checkPop 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+        }
+        .build-status-icon.success {
+            background: rgba(166,227,161,0.15); color: #a6e3a1;
+            box-shadow: 0 0 12px rgba(166,227,161,0.15);
+        }
+        @keyframes checkPop {
+            0% { transform: scale(0); opacity: 0; }
+            60% { transform: scale(1.15); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .build-status-text { font-size: 13px; font-weight: 600; color: #a6e3a1; }
+        .build-status-time { font-size: 11px; color: #585b70; }
+
+        /* Target Info */
+        .build-info-section {
+            padding: var(--space-3) var(--space-4);
+            border-bottom: 1px solid var(--border-panel);
+        }
+        .build-info-title {
+            font-size: 10px; font-weight: 600;
+            font-variant: small-caps; letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: #585b70;
+            margin-bottom: var(--space-2);
+        }
+        .build-info-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 3px 0; font-size: 12px;
+        }
+        .build-info-label { color: #585b70; }
+        .build-info-value { color: #cdd6f4; font-family: var(--font-mono); font-weight: 500; font-size: 11px; }
+
+        /* Donut Charts */
+        .donut-charts {
+            display: flex; gap: var(--space-4); justify-content: center;
+            padding: var(--space-4);
+            border-bottom: 1px solid var(--border-panel);
+        }
+        .donut-wrapper { text-align: center; }
+        .donut-chart {
+            width: 72px; height: 72px;
+            position: relative;
+        }
+        .donut-chart svg { transform: rotate(-90deg); }
+        .donut-chart circle {
+            fill: none;
+            stroke-width: 6;
+            stroke-linecap: round;
+        }
+        .donut-bg { stroke: rgba(255,255,255,0.06); }
+        .donut-fill {
+            stroke-dasharray: 188.5;
+            transition: stroke-dashoffset 1s cubic-bezier(0.4,0,0.2,1);
+        }
+        .donut-fill.flash { stroke: url(#gradGreen); stroke-dashoffset: 150; }
+        .donut-fill.ram { stroke: url(#gradGreen); stroke-dashoffset: 158; }
+        .donut-center {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+            color: #cdd6f4;
+        }
+        .donut-label {
+            font-size: 10px; color: #585b70;
+            margin-top: var(--space-1);
+            font-variant: small-caps; letter-spacing: 0.5px;
+        }
+
+        /* Resource Bars */
+        .resource-bars {
+            padding: var(--space-3) var(--space-4);
+            border-bottom: 1px solid var(--border-panel);
+        }
+        .resource-bar-item { margin-bottom: var(--space-3); }
+        .resource-bar-item:last-child { margin-bottom: 0; }
+        .resource-bar-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: var(--space-1);
+        }
+        .resource-bar-label { font-size: 11px; color: #585b70; }
+        .resource-bar-value { font-size: 11px; font-family: var(--font-mono); color: #a6adc8; }
+        .resource-bar-track {
+            height: 6px; background: rgba(255,255,255,0.04);
+            border-radius: 3px; overflow: hidden;
+        }
+        .resource-bar-fill {
+            height: 100%; border-radius: 3px;
+            background: linear-gradient(90deg, #a6e3a1 0%, #f9e2af 60%, #f38ba8 100%);
+            transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+        }
+        .resource-bar-fill.low { background: linear-gradient(90deg, #a6e3a1 0%, #a6e3a1 100%); }
+        .resource-bar-fill.medium { background: linear-gradient(90deg, #a6e3a1 0%, #f9e2af 100%); }
+
+        /* Build Output in Right Panel */
+        .build-output-section {
+            flex: 1; display: flex; flex-direction: column;
+        }
+        .build-output-header {
+            padding: var(--space-2) var(--space-4);
+            border-bottom: 1px solid var(--border-panel);
+            font-size: 10px; font-weight: 600;
+            font-variant: small-caps; letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: #585b70;
+        }
+        .build-output-content {
+            flex: 1; padding: var(--space-3) var(--space-4);
+            font-family: var(--font-mono); font-size: 11px;
+            color: #a6e3a1;
+            background: #0c0c14;
+            overflow-y: auto; line-height: 1.6;
+        }
+        .build-output-content::-webkit-scrollbar { width: 4px; }
+        .build-output-content::-webkit-scrollbar-track { background: transparent; }
+        .build-output-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 4px; }
+
+        /* Success animation */
+        .build-success-msg {
+            display: flex; align-items: center; gap: var(--space-2);
+            color: #a6e3a1; font-weight: 500;
+            animation: successPulse 2s ease-in-out infinite;
+        }
+        @keyframes successPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .build-error-msg {
+            display: flex; align-items: center; gap: var(--space-2);
+            color: #f38ba8; font-weight: 500;
+            animation: errorPulse 1.5s ease-in-out infinite;
+        }
+        @keyframes errorPulse {
+            0%, 100% { opacity: 1; text-shadow: 0 0 4px rgba(243,139,168,0.4); }
+            50% { opacity: 0.8; text-shadow: 0 0 8px rgba(243,139,168,0.6); }
+        }
+
+        /* Theme Toggle */
+        .theme-toggle {
+            position: fixed; bottom: var(--space-6); right: var(--space-6);
+            width: 48px; height: 48px; border-radius: 50%;
+            background: var(--accent-blue); color: white;
+            border: none; cursor: pointer;
+            box-shadow: 0 4px 14px rgba(59,130,246,0.4);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; z-index: 1000;
+            transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+        }
+        .theme-toggle:hover { transform: scale(1.08); box-shadow: 0 6px 20px rgba(59,130,246,0.5); }
+
+        /* Animations */
+        .page-enter { animation: pageEnter 0.4s ease-out both; }
+        @keyframes pageEnter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out both; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .animate-slide-up { animation: slideUp 0.35s ease-out both; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Hamburger & responsive */
+        .hamburger-btn { display: none; width: 36px; height: 36px; border-radius: var(--radius-md); border: none; background: transparent; color: var(--text-secondary); cursor: pointer; align-items: center; justify-content: center; font-size: 20px; }
+        .hamburger-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .right-toggle-btn { display: none; width: 36px; height: 36px; border-radius: var(--radius-md); border: none; background: transparent; color: var(--text-secondary); cursor: pointer; align-items: center; justify-content: center; font-size: 18px; }
+        .right-toggle-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .panel-right { width: 260px; min-width: 220px; }
+        }
+        @media (max-width: 1024px) {
+            .panel-left { width: 200px; min-width: 180px; }
+            .panel-right { width: 240px; min-width: 200px; }
+            .minimap { display: none; }
+        }
+        @media (max-width: 768px) {
+            .panel-left { display: none; }
+            .panel-right { display: none; }
+            .hamburger-btn { display: flex; }
+            .right-toggle-btn { display: flex; }
+            .workspace { flex-direction: column; }
+            .code-content { font-size: 13px; }
+            body.sidebar-open .panel-left { display: flex; position: fixed; top: var(--header-height); left: 0; bottom: 0; z-index: 200; width: 260px; box-shadow: var(--shadow-md); }
+            body.right-open .panel-right { display: flex; position: fixed; top: var(--header-height); right: 0; bottom: 0; z-index: 200; width: 260px; box-shadow: var(--shadow-md); }
+        }
+        @media (max-width: 480px) {
+            .code-content { font-size: 12px; }
+            .line-numbers { min-width: 0; padding-left: 0; padding-right: 0; width: 0; overflow: hidden; border-right: none; }
+        }
+
+        /* SVG gradients */
+        .svg-defs { position: absolute; width: 0; height: 0; }
+
+        /* Global rounded style override */
+        .modal { border-radius: 24px !important; }
+        .modal-close { border-radius: 50% !important; }
+        .btn { border-radius: 20px !important; }
+        .btn-sm { border-radius: 16px !important; }
+        .btn-lg { border-radius: 24px !important; }
+        .toast { border-radius: 16px !important; }
+        .input, .select { border-radius: 12px !important; }
+    </style>
+</head>
+<body>
+    <!-- SVG defs for gradients -->
+    <svg class="svg-defs">
+        <defs>
+            <linearGradient id="gradGreen" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#a6e3a1" />
+                <stop offset="100%" stop-color="#94e2d5" />
+            </linearGradient>
+            <linearGradient id="gradYellow" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#f9e2af" />
+                <stop offset="100%" stop-color="#fab387" />
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-logo"><div class="logo-icon">&#9889;</div><span class="logo-text">嵌入式开发平台</span></div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">工作台</div>
+                    <a href="projects.html" class="nav-item"><span class="icon">&#128193;</span><span>我的项目</span></a>
+                    <a href="requirement.html" class="nav-item"><span class="icon">&#128221;</span><span>新建项目</span></a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">开发工具</div>
+                    <a href="selection.html" class="nav-item"><span class="icon">&#128295;</span><span>器件选型</span></a>
+                    <a href="pinout.html" class="nav-item"><span class="icon">&#128268;</span><span>引脚分配</span></a>
+                    <a href="schematic.html" class="nav-item"><span class="icon">&#128208;</span><span>原理图</span></a>
+                    <a href="code-editor.html" class="nav-item active"><span class="icon">&#128187;</span><span>代码编辑</span></a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">其他</div>
+                    <a href="reverse.html" class="nav-item"><span class="icon">&#128260;</span><span>逆向重构</span></a>
+                </div>
+            </nav>
+            <div class="sidebar-footer"><div class="user-info"><div class="user-avatar">张</div><div><div class="user-name">张工</div><div class="user-plan">专业版</div></div></div></div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-bar">
+                <div style="display:flex;align-items:center;gap:var(--space-2);">
+                    <button class="hamburger-btn icon-btn" data-tooltip="切换侧边栏" aria-label="Toggle sidebar">&#9776;</button>
+                    <div class="breadcrumb"><a href="projects.html">我的项目</a><span>/</span><a href="#">WiFi气象站</a><span>/</span><span class="current">代码编辑</span></div>
+                </div>
+                <div class="top-bar-right">
+                    <button class="icon-btn" data-tooltip="切换构建面板" aria-label="Toggle build info">&#128202;</button>
+                    <span class="tag tag-green">&#10003; 编译通过</span>
+                    <button class="btn btn-success btn-md" data-tooltip="编译项目" onclick="handleBuild()">&#9654; 编译</button>
+                    <button class="btn btn-primary btn-md" data-tooltip="保存文件" onclick="handleSave()">&#128190; 保存</button>
+                    <button class="btn btn-primary btn-md" data-tooltip="导出固件">&#11015; 导出代码</button>
+                    <button class="icon-btn" data-tooltip="编辑器设置" onclick="openModal('settingsModal')">&#9881;</button>
+                    <button class="icon-btn" data-tooltip="切换主题" onclick="toggleTheme()"><span id="themeIcon">&#127769;</span></button>
+                </div>
+            </header>
+
+            <!-- Three-Panel Workspace -->
+            <div class="workspace page-enter">
+
+                <!-- ==================== LEFT PANEL: FILE TREE ==================== -->
+                <div class="panel-left">
+                    <div class="panel-header">
+                        <span class="panel-label">&#128193; Explorer</span>
+                        <span style="font-size:10px;font-weight:400;color:#585b70;">WiFi气象站</span>
+                    </div>
+                    <div class="file-tree">
+                        <!-- Core folder -->
+                        <div class="tree-item animate-fade-in" style="animation-delay:0.02s">
+                            <div class="tree-indent-guide" style="left:14px;"></div>
+                            <span class="tree-icon folder folder-core">&#128193;</span>
+                            <span class="file-label">Core</span>
+                        </div>
+                        <div class="tree-item tree-indent-1 active animate-fade-in" style="animation-delay:0.06s">
+                            <div class="tree-indent-guide" style="left:34px;"></div>
+                            <span class="tree-icon file-c">&#9670;</span>
+                            <span class="file-label">main.c</span>
+                            <span class="file-badge">edited</span>
+                        </div>
+                        <div class="tree-item tree-indent-1 animate-fade-in" style="animation-delay:0.10s">
+                            <div class="tree-indent-guide" style="left:34px;"></div>
+                            <span class="tree-icon file-c">&#9670;</span>
+                            <span class="file-label">stm32f1xx_it.c</span>
+                        </div>
+                        <div class="tree-item tree-indent-1 animate-fade-in" style="animation-delay:0.14s">
+                            <div class="tree-indent-guide" style="left:34px;"></div>
+                            <span class="tree-icon file-c">&#9670;</span>
+                            <span class="file-label">system_stm32f1xx.c</span>
+                        </div>
+
+                        <!-- Drivers folder -->
+                        <div class="tree-item animate-fade-in" style="animation-delay:0.18s">
+                            <div class="tree-indent-guide" style="left:14px;"></div>
+                            <span class="tree-icon folder folder-lib">&#128193;</span>
+                            <span class="file-label">Drivers</span>
+                        </div>
+                        <!-- DHT11 -->
+                        <div class="tree-item tree-indent-1 animate-fade-in" style="animation-delay:0.22s">
+                            <div class="tree-indent-guide" style="left:34px;"></div>
+                            <span class="tree-icon folder folder-lib">&#128193;</span>
+                            <span class="file-label">DHT11</span>
+                        </div>
+                        <div class="tree-item tree-indent-2 animate-fade-in" style="animation-delay:0.26s">
+                            <div class="tree-indent-guide" style="left:54px;"></div>
+                            <span class="tree-icon file-c">&#9670;</span>
+                            <span class="file-label">dht11.c</span>
+                        </div>
+                        <div class="tree-item tree-indent-2 animate-fade-in" style="animation-delay:0.30s">
+                            <div class="tree-indent-guide" style="left:54px;"></div>
+                            <span class="tree-icon file-h">&#9671;</span>
+                            <span class="file-label">dht11.h</span>
+                        </div>
+                        <!-- SSD1306 -->
+                        <div class="tree-item tree-indent-1 animate-fade-in" style="animation-delay:0.34s">
+                            <div class="tree-indent-guide" style="left:34px;"></div>
+                            <span class="tree-icon folder folder-lib">&#128193;</span>
+                            <span class="file-label">SSD1306</span>
+                        </div>
+                        <div class="tree-item tree-indent-2 animate-fade-in" style="animation-delay:0.38s">
+                            <div class="tree-indent-guide" style="left:54px;"></div>
+                            <span class="tree-icon file-c">&#9670;</span>
+                            <span class="file-label">ssd1306.c</span>
+                        </div>
+                        <div class="tree-item tree-indent-2 animate-fade-in" style="animation-delay:0.42s">
+                            <div class="tree-indent-guide" style="left:54px;"></div>
+                            <span class="tree-icon file-h">&#9671;</span>
+                            <span class="file-label">ssd1306.h</span>
+                        </div>
+                        <!-- ESP8266 -->
+                        <div class="tree-item tree-indent-1 animate-fade-in" style="animation-delay:0.46s">
+                            <div class="tree-indent-guide" style="left:34px;"></div>
+                            <span class="tree-icon folder folder-lib">&#128193;</span>
+                            <span class="file-label">ESP8266</span>
+                        </div>
+                        <div class="tree-item tree-indent-2 animate-fade-in" style="animation-delay:0.50s">
+                            <div class="tree-indent-guide" style="left:54px;"></div>
+                            <span class="tree-icon file-c">&#9670;</span>
+                            <span class="file-label">esp8266.c</span>
+                        </div>
+                        <div class="tree-item tree-indent-2 animate-fade-in" style="animation-delay:0.54s">
+                            <div class="tree-indent-guide" style="left:54px;"></div>
+                            <span class="tree-icon file-h">&#9671;</span>
+                            <span class="file-label">esp8266.h</span>
+                        </div>
+
+                        <!-- App folder -->
+                        <div class="tree-item animate-fade-in" style="animation-delay:0.58s">
+                            <div class="tree-indent-guide" style="left:14px;"></div>
+                            <span class="tree-icon folder folder-assets">&#128193;</span>
+                            <span class="file-label">App</span>
+                        </div>
+                        <div class="tree-item tree-indent-1 animate-fade-in" style="animation-delay:0.62s">
+                            <div class="tree-indent-guide" style="left:34px;"></div>
+                            <span class="tree-icon file-c">&#9670;</span>
+                            <span class="file-label">app_main.c</span>
+                        </div>
+                        <div class="tree-item tree-indent-1 animate-fade-in" style="animation-delay:0.66s">
+                            <div class="tree-indent-guide" style="left:34px;"></div>
+                            <span class="tree-icon file-c">&#9670;</span>
+                            <span class="file-label">sensor_task.c</span>
+                        </div>
+                        <div class="tree-item tree-indent-1 animate-fade-in" style="animation-delay:0.70s">
+                            <div class="tree-indent-guide" style="left:34px;"></div>
+                            <span class="tree-icon file-c">&#9670;</span>
+                            <span class="file-label">display_task.c</span>
+                        </div>
+                        <div class="tree-item tree-indent-1 animate-fade-in" style="animation-delay:0.74s">
+                            <div class="tree-indent-guide" style="left:34px;"></div>
+                            <span class="tree-icon file-c">&#9670;</span>
+                            <span class="file-label">wifi_task.c</span>
+                        </div>
+
+                        <!-- Config files -->
+                        <div class="tree-item animate-fade-in" style="animation-delay:0.78s">
+                            <div class="tree-indent-guide" style="left:14px;"></div>
+                            <span class="tree-icon file-build">&#128196;</span>
+                            <span class="file-label">Makefile</span>
+                        </div>
+                        <div class="tree-item animate-fade-in" style="animation-delay:0.82s">
+                            <div class="tree-indent-guide" style="left:14px;"></div>
+                            <span class="tree-icon file-config">&#128196;</span>
+                            <span class="file-label">cproject.json</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== CENTER: CODE EDITOR ==================== -->
+                <div class="panel-center">
+                    <!-- Editor Tabs -->
+                    <div class="editor-tabs">
+                        <div class="editor-tab active">
+                            <span class="tab-icon" style="color:#89b4fa;">&#9670;</span>
+                            main.c
+                            <span class="close">&times;</span>
+                        </div>
+                        <div class="editor-tab">
+                            <span class="tab-icon" style="color:#89b4fa;">&#9670;</span>
+                            dht11.c
+                            <span class="close">&times;</span>
+                        </div>
+                        <div class="editor-tab">
+                            <span class="tab-icon" style="color:#89b4fa;">&#9670;</span>
+                            app_main.c
+                            <span class="close">&times;</span>
+                        </div>
+                    </div>
+
+                    <!-- Editor + Minimap -->
+                    <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+                        <div class="editor-container">
+                            <!-- Line Numbers -->
+                            <div class="line-numbers">
+                                <span class="line-num">1</span>
+                                <span class="line-num">2</span>
+                                <span class="line-num">3</span>
+                                <span class="line-num">4</span>
+                                <span class="line-num">5</span>
+                                <span class="line-num">6</span>
+                                <span class="line-num">7</span>
+                                <span class="line-num">8</span>
+                                <span class="line-num">9</span>
+                                <span class="line-num">10</span>
+                                <span class="line-num">11</span>
+                                <span class="line-num">12</span>
+                                <span class="line-num">13</span>
+                                <span class="line-num">14</span>
+                                <span class="line-num">15</span>
+                                <span class="line-num">16</span>
+                                <span class="line-num">17</span>
+                                <span class="line-num">18</span>
+                                <span class="line-num">19</span>
+                                <span class="line-num">20</span>
+                                <span class="line-num">21</span>
+                                <span class="line-num">22</span>
+                                <span class="line-num">23</span>
+                                <span class="line-num">24</span>
+                                <span class="line-num">25</span>
+                                <span class="line-num">26</span>
+                                <span class="line-num">27</span>
+                                <span class="line-num">28</span>
+                                <span class="line-num">29</span>
+                                <span class="line-num active-line">30</span>
+                                <span class="line-num">31</span>
+                                <span class="line-num">32</span>
+                                <span class="line-num">33</span>
+                                <span class="line-num">34</span>
+                                <span class="line-num">35</span>
+                                <span class="line-num">36</span>
+                                <span class="line-num">37</span>
+                                <span class="line-num">38</span>
+                                <span class="line-num">39</span>
+                                <span class="line-num">40</span>
+                                <span class="line-num">41</span>
+                                <span class="line-num">42</span>
+                                <span class="line-num">43</span>
+                                <span class="line-num">44</span>
+                                <span class="line-num">45</span>
+                                <span class="line-num">46</span>
+                                <span class="line-num">47</span>
+                                <span class="line-num">48</span>
+                                <span class="line-num">49</span>
+                                <span class="line-num">50</span>
+                            </div>
+
+                            <!-- Code Content -->
+                            <div class="code-content"><span class="code-line"><span class="comment">/**</span></span>
+<span class="code-line"><span class="comment"> * @file    main.c</span></span>
+<span class="code-line"><span class="comment"> * @brief   WiFi气象站 - 主程序入口</span></span>
+<span class="code-line"><span class="comment"> * @note    MCU: STM32F103C8T6 | 开发环境: Keil MDK</span></span>
+<span class="code-line"><span class="comment"> * @author  嵌入式开发平台 自动生成</span></span>
+<span class="code-line"><span class="comment"> * @date    2026-07-14</span></span>
+<span class="code-line"><span class="comment"> *</span></span>
+<span class="code-line"><span class="comment"> * @pinout</span></span>
+<span class="code-line"><span class="comment"> *   PA2  → DHT11 DATA (单总线)</span></span>
+<span class="code-line"><span class="comment"> *   PA9  → UART1 TX (调试串口)</span></span>
+<span class="code-line"><span class="comment"> *   PA10 → UART1 RX (调试串口)</span></span>
+<span class="code-line"><span class="comment"> *   PB6  → I2C1 SCL (OLED)</span></span>
+<span class="code-line"><span class="comment"> *   PB7  → I2C1 SDA (OLED)</span></span>
+<span class="code-line"><span class="comment"> *</span></span>
+<span class="code-line"><span class="comment"> * @see STM32F103 Datasheet RM0008 Section 8.3</span></span>
+<span class="code-line"><span class="comment"> */</span></span>
+<span class="code-line"></span>
+<span class="code-line"><span class="preprocessor">#include</span> <span class="string">"stm32f1xx_hal.h"</span></span>
+<span class="code-line"><span class="preprocessor">#include</span> <span class="string">"dht11.h"</span></span>
+<span class="code-line"><span class="preprocessor">#include</span> <span class="string">"ssd1306.h"</span></span>
+<span class="code-line"><span class="preprocessor">#include</span> <span class="string">"esp8266.h"</span></span>
+<span class="code-line"><span class="preprocessor">#include</span> <span class="string">"app_main.h"</span></span>
+<span class="code-line"></span>
+<span class="code-line"><span class="comment">/* 全局句柄 */</span></span>
+<span class="code-line"><span class="type">UART_HandleTypeDef</span> huart1;</span>
+<span class="code-line"><span class="type">I2C_HandleTypeDef</span>  hi2c1;</span>
+<span class="code-line"></span>
+<span class="code-line"><span class="comment">/**</span></span>
+<span class="code-line"><span class="comment"> * @brief  系统时钟配置</span></span>
+<span class="code-line"><span class="comment"> * @note   HSE 8MHz → PLL × 9 → SYSCLK 72MHz</span></span>
+<span class="code-line"><span class="comment"> * @ref    RM0008 Section 7.3</span></span>
+<span class="code-line"><span class="comment"> */</span></span>
+<span class="code-line active-line"><span class="keyword">static void</span> <span class="function">SystemClock_Config</span><span class="punctuation">(</span><span class="keyword">void</span><span class="punctuation">)</span><cursor></span></span>
+<span class="code-line"><span class="punctuation">{</span></span>
+<span class="code-line">    <span class="type">RCC_OscInitTypeDef</span> RCC_OscInitStruct <span class="operator">=</span> <span class="punctuation">{</span><span class="number">0</span><span class="punctuation">}</span>;</span>
+<span class="code-line">    <span class="type">RCC_ClkInitTypeDef</span> RCC_ClkInitStruct <span class="operator">=</span> <span class="punctuation">{</span><span class="number">0</span><span class="punctuation">}</span>;</span>
+<span class="code-line"></span>
+<span class="code-line">    <span class="comment">/* 配置 HSE + PLL */</span></span>
+<span class="code-line">    RCC_OscInitStruct.OscillatorType <span class="operator">=</span> RCC_OSCILLATORTYPE_HSE;</span>
+<span class="code-line">    RCC_OscInitStruct.HSEState       <span class="operator">=</span> RCC_HSE_ON;</span>
+<span class="code-line">    RCC_OscInitStruct.HSEPredivValue <span class="operator">=</span> RCC_HSE_PREDIV_DIV1;</span>
+<span class="code-line">    RCC_OscInitStruct.PLL.PLLState   <span class="operator">=</span> RCC_PLL_ON;</span>
+<span class="code-line">    RCC_OscInitStruct.PLL.PLLSource  <span class="operator">=</span> RCC_PLLSOURCE_HSE;</span>
+<span class="code-line">    RCC_OscInitStruct.PLL.PLLMUL     <span class="operator">=</span> RCC_PLL_MUL9;</span>
+<span class="code-line">    <span class="function">HAL_RCC_OscConfig</span><span class="punctuation">(</span><span class="operator">&amp;</span>RCC_OscInitStruct<span class="punctuation">)</span>;</span>
+<span class="code-line"></span>
+<span class="code-line">    <span class="comment">/* 配置系统时钟 72MHz */</span></span>
+<span class="code-line">    RCC_ClkInitStruct.ClockType      <span class="operator">=</span> RCC_CLOCKTYPE_HCLK <span class="operator">|</span> RCC_CLOCKTYPE_SYSCLK;</span>
+<span class="code-line">    RCC_ClkInitStruct.SYSCLKSource   <span class="operator">=</span> RCC_SYSCLKSOURCE_PLLCLK;</span>
+<span class="code-line">    RCC_ClkInitStruct.AHBCLKDivider  <span class="operator">=</span> RCC_SYSCLK_DIV1;</span>
+<span class="code-line">    RCC_ClkInitStruct.APB1CLKDivider <span class="operator">=</span> RCC_HCLK_DIV2;</span>
+<span class="code-line">    RCC_ClkInitStruct.APB2CLKDivider <span class="operator">=</span> RCC_HCLK_DIV1;</span>
+<span class="code-line">    <span class="function">HAL_RCC_ClockConfig</span><span class="punctuation">(</span><span class="operator">&amp;</span>RCC_ClkInitStruct, FLASH_LATENCY_2<span class="punctuation">)</span>;</span>
+<span class="code-line"><span class="punctuation">}</span></span>
+<span class="code-line"></span>
+<span class="code-line"><span class="comment">/**</span></span>
+<span class="code-line"><span class="comment"> * @brief  主函数</span></span>
+<span class="code-line"><span class="comment"> * @retval int</span></span>
+<span class="code-line"><span class="comment"> */</span></span>
+<span class="code-line"><span class="keyword">int</span> <span class="function">main</span><span class="punctuation">(</span><span class="keyword">void</span><span class="punctuation">)</span></span>
+<span class="code-line"><span class="punctuation">{</span></span>
+<span class="code-line">    <span class="comment">/* HAL 初始化 */</span></span>
+<span class="code-line">    <span class="function">HAL_Init</span><span class="punctuation">()</span>;</span>
+<span class="code-line">    <span class="function">SystemClock_Config</span><span class="punctuation">()</span>;</span>
+<span class="code-line"></span>
+<span class="code-line">    <span class="comment">/* 外设初始化 */</span></span>
+<span class="code-line">    <span class="function">MX_USART1_UART_Init</span><span class="punctuation">()</span>;</span>
+<span class="code-line">    <span class="function">MX_I2C1_Init</span><span class="punctuation">()</span>;</span>
+<span class="code-line"></span>
+<span class="code-line">    <span class="comment">/* 应用初始化 */</span></span>
+<span class="code-line">    <span class="function">DHT11_Init</span><span class="punctuation">()</span>;</span>
+<span class="code-line">    <span class="function">SSD1306_Init</span><span class="punctuation">(</span><span class="operator">&amp;</span>hi2c1<span class="punctuation">)</span>;</span>
+<span class="code-line">    <span class="function">ESP8266_Init</span><span class="punctuation">(</span><span class="operator">&amp;</span>huart1<span class="punctuation">)</span>;</span>
+<span class="code-line"></span>
+<span class="code-line">    <span class="comment">/* 启动应用 */</span></span>
+<span class="code-line">    <span class="function">App_Main_Start</span><span class="punctuation">()</span>;</span>
+<span class="code-line"></span>
+<span class="code-line">    <span class="keyword">while</span> <span class="punctuation">(</span><span class="number">1</span><span class="punctuation">)</span></span>
+<span class="code-line">    <span class="punctuation">{</span></span>
+<span class="code-line">        <span class="function">App_Main_Loop</span><span class="punctuation">()</span>;</span>
+<span class="code-line">    <span class="punctuation">}</span></span>
+<span class="code-line"><span class="punctuation">}</span></span></div>
+
+                            <!-- Minimap -->
+                            <div class="minimap">
+                                <div class="minimap-viewport"></div>
+                                <div class="minimap-content">/**
+ * @file    main.c
+ * @brief   WiFi气象站 - 主程序入口
+ * @note    MCU: STM32F103C8T6 | 开发环境: Keil MDK
+ * @author  嵌入式开发平台 自动生成
+ * @date    2026-07-14
+ *
+ * @pinout
+ *   PA2  → DHT11 DATA (单总线)
+ *   PA9  → UART1 TX (调试串口)
+ *   PA10 → UART1 RX (调试串口)
+ *   PB6  → I2C1 SCL (OLED)
+ *   PB7  → I2C1 SDA (OLED)
+ *
+ * @see STM32F103 Datasheet RM0008 Section 8.3
+ */
+
+#include "stm32f1xx_hal.h"
+#include "dht11.h"
+#include "ssd1306.h"
+#include "esp8266.h"
+#include "app_main.h"
+
+/* 全局句柄 */
+UART_HandleTypeDef huart1;
+I2C_HandleTypeDef  hi2c1;
+
+/**
+ * @brief  系统时钟配置
+ * @note   HSE 8MHz → PLL × 9 → SYSCLK 72MHz
+ * @ref    RM0008 Section 7.3
+ */
+static void SystemClock_Config(void)
+{
+    RCC_OscInitTypeDef RCC_OscInitStruct = {0};
+    RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
+
+    /* 配置 HSE + PLL */
+    RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+    RCC_OscInitStruct.HSEState       = RCC_HSE_ON;
+    RCC_OscInitStruct.HSEPredivValue = RCC_HSE_PREDIV_DIV1;
+    RCC_OscInitStruct.PLL.PLLState   = RCC_PLL_ON;
+    RCC_OscInitStruct.PLL.PLLSource  = RCC_PLLSOURCE_HSE;
+    RCC_OscInitStruct.PLL.PLLMUL     = RCC_PLL_MUL9;
+    HAL_RCC_OscConfig(&RCC_OscInitStruct);
+
+    /* 配置系统时钟 72MHz */
+    RCC_ClkInitStruct.ClockType      = RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_SYSCLK;
+    RCC_ClkInitStruct.SYSCLKSource   = RCC_SYSCLKSOURCE_PLLCLK;
+    RCC_ClkInitStruct.AHBCLKDivider  = RCC_SYSCLK_DIV1;
+    RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV2;
+    RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
+    HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_2);
+}
+
+/**
+ * @brief  主函数
+ * @retval int
+ */
+int main(void)
+{
+    /* HAL 初始化 */
+    HAL_Init();
+    SystemClock_Config();
+
+    /* 外设初始化 */
+    MX_USART1_UART_Init();
+    MX_I2C1_Init();
+
+    /* 应用初始化 */
+    DHT11_Init();
+    SSD1306_Init(&hi2c1);
+    ESP8266_Init(&huart1);
+
+    /* 启动应用 */
+    App_Main_Start();
+
+    while (1)
+    {
+        App_Main_Loop();
+    }
+}</div>
+                            </div>
+                        </div>
+
+                    <!-- Bottom Panels: Trace / Problems / Output -->
+                    <div class="panel-bottom-wrapper" style="height:180px;min-height:120px;">
+                        <div class="panel-bottom-tabs">
+                            <div class="panel-bottom-tab active" onclick="switchBottomTab(this, 'trace')">
+                                &#128204; Trace
+                                <span class="tab-count">3</span>
+                            </div>
+                            <div class="panel-bottom-tab" onclick="switchBottomTab(this, 'problems')">
+                                &#9888; Problems
+                                <span class="tab-count">0</span>
+                            </div>
+                            <div class="panel-bottom-tab" onclick="switchBottomTab(this, 'output')">
+                                &#9632; Output
+                            </div>
+                        </div>
+                        <div class="panel-bottom-content">
+                            <!-- Trace Tab -->
+                            <div id="tab-trace">
+                                <div class="trace-item">
+                                    <div class="trace-icon trace-blue">&#128269;</div>
+                                    <div class="trace-info">
+                                        <div class="trace-title">SystemClock_Config</div>
+                                        <div class="trace-desc">HSE 8MHz → PLL × 9 = 72MHz SYSCLK, APB1 = 36MHz</div>
+                                        <div class="trace-meta">
+                                            <span class="trace-ref">RM0008 §7.3</span>
+                                            <span class="trace-lineno">L30-44</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="trace-item">
+                                    <div class="trace-icon trace-purple">&#128269;</div>
+                                    <div class="trace-info">
+                                        <div class="trace-title">I2C_HandleTypeDef hi2c1</div>
+                                        <div class="trace-desc">I2C1: PB6=SCL, PB7=SDA, 400kHz Fast Mode</div>
+                                        <div class="trace-meta">
+                                            <span class="trace-ref">RM0008 §27.4</span>
+                                            <span class="trace-lineno">L22</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="trace-item">
+                                    <div class="trace-icon trace-green">&#128269;</div>
+                                    <div class="trace-info">
+                                        <div class="trace-title">UART_HandleTypeDef huart1</div>
+                                        <div class="trace-desc">USART1: PA9=TX, PA10=RX, 115200bps</div>
+                                        <div class="trace-meta">
+                                            <span class="trace-ref">RM0008 §29.5</span>
+                                            <span class="trace-lineno">L21</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Problems Tab (hidden) -->
+                            <div id="tab-problems" style="display:none;">
+                                <div style="padding:var(--space-6);text-align:center;color:#585b70;font-size:12px;">
+                                    &#10003; 没有问题
+                                </div>
+                            </div>
+                            <!-- Output Tab (hidden) -->
+                            <div id="tab-output" style="display:none;">
+                                <div class="output-terminal">
+<div class="output-line cmd">$ arm-none-eabi-gcc -c main.c -o main.o</div>
+<div class="output-line info">  Compiling main.c... OK</div>
+<div class="output-line cmd">$ arm-none-eabi-gcc -c dht11.c -o dht11.o</div>
+<div class="output-line info">  Compiling dht11.c... OK</div>
+<div class="output-line cmd">$ arm-none-eabi-gcc -c ssd1306.c -o ssd1306.o</div>
+<div class="output-line info">  Compiling ssd1306.c... OK</div>
+<div class="output-line cmd">$ arm-none-eabi-gcc -c esp8266.c -o esp8266.o</div>
+<div class="output-line info">  Compiling esp8266.c... OK</div>
+<div class="output-line cmd">$ arm-none-eabi-gcc -c app_main.c -o app_main.o</div>
+<div class="output-line info">  Compiling app_main.c... OK</div>
+<div class="output-line success">&#10003; 编译完成: 0 错误, 0 警告</div>
+<div class="output-line cmd">$ arm-none-eabi-size firmware.elf</div>
+<div class="output-line highlight">   text    data     bss     dec     hex</div>
+<div class="output-line highlight">  12418     128    3120   15666    3d32</div>
+<div class="output-line success">&#10003; 固件生成: WiFi气象站_v1.0.hex</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== RIGHT PANEL: BUILD INFO ==================== -->
+                <div class="panel-right">
+                    <!-- Build Status -->
+                    <div class="build-status-badge">
+                        <div class="build-status-icon success">&#10003;</div>
+                        <div>
+                            <div class="build-status-text">Build Successful</div>
+                            <div class="build-status-time">2.4s ago</div>
+                        </div>
+                    </div>
+
+                    <!-- Target Info -->
+                    <div class="build-info-section">
+                        <div class="build-info-title">Target</div>
+                        <div class="build-info-row">
+                            <span class="build-info-label">芯片</span>
+                            <span class="build-info-value">STM32F103C8T6</span>
+                        </div>
+                        <div class="build-info-row">
+                            <span class="build-info-label">编译器</span>
+                            <span class="build-info-value">arm-gcc 12.2</span>
+                        </div>
+                        <div class="build-info-row">
+                            <span class="build-info-label">优化</span>
+                            <span class="build-info-value">-Os</span>
+                        </div>
+                        <div class="build-info-row">
+                            <span class="build-info-label">耗时</span>
+                            <span class="build-info-value">2.4s</span>
+                        </div>
+                    </div>
+
+                    <!-- Donut Charts -->
+                    <div class="donut-charts">
+                        <div class="donut-wrapper">
+                            <div class="donut-chart">
+                                <svg width="72" height="72" viewBox="0 0 72 72">
+                                    <circle class="donut-bg" cx="36" cy="36" r="30" />
+                                    <circle class="donut-fill flash" cx="36" cy="36" r="30" />
+                                </svg>
+                                <div class="donut-center">19%</div>
+                            </div>
+                            <div class="donut-label">Flash</div>
+                        </div>
+                        <div class="donut-wrapper">
+                            <div class="donut-chart">
+                                <svg width="72" height="72" viewBox="0 0 72 72">
+                                    <circle class="donut-bg" cx="36" cy="36" r="30" />
+                                    <circle class="donut-fill ram" cx="36" cy="36" r="30" />
+                                </svg>
+                                <div class="donut-center">16%</div>
+                            </div>
+                            <div class="donut-label">RAM</div>
+                        </div>
+                    </div>
+
+                    <!-- Resource Bars -->
+                    <div class="resource-bars">
+                        <div class="resource-bar-item">
+                            <div class="resource-bar-header">
+                                <span class="resource-bar-label">Flash</span>
+                                <span class="resource-bar-value">12.4 KB / 64 KB</span>
+                            </div>
+                            <div class="resource-bar-track">
+                                <div class="resource-bar-fill low" style="width:19%;"></div>
+                            </div>
+                        </div>
+                        <div class="resource-bar-item">
+                            <div class="resource-bar-header">
+                                <span class="resource-bar-label">RAM</span>
+                                <span class="resource-bar-value">3.2 KB / 20 KB</span>
+                            </div>
+                            <div class="resource-bar-track">
+                                <div class="resource-bar-fill low" style="width:16%;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Build Output -->
+                    <div class="build-output-section">
+                        <div class="build-output-header">&#9632; Build Log</div>
+                        <div class="build-output-content">
+<div class="output-line cmd"><span class="output-prompt">$</span> arm-none-eabi-gcc -c main.c -o main.o</div>
+<div class="output-line info">  Compiling main.c... OK</div>
+<div class="output-line cmd"><span class="output-prompt">$</span> arm-none-eabi-gcc -c dht11.c -o dht11.o</div>
+<div class="output-line info">  Compiling dht11.c... OK</div>
+<div class="output-line cmd"><span class="output-prompt">$</span> arm-none-eabi-gcc -c ssd1306.c -o ssd1306.o</div>
+<div class="output-line info">  Compiling ssd1306.c... OK</div>
+<div class="output-line cmd"><span class="output-prompt">$</span> arm-none-eabi-gcc -c esp8266.c -o esp8266.o</div>
+<div class="output-line info">  Compiling esp8266.c... OK</div>
+<div class="output-line cmd"><span class="output-prompt">$</span> arm-none-eabi-gcc -c app_main.c -o app_main.o</div>
+<div class="output-line info">  Compiling app_main.c... OK</div>
+<div class="output-line success">&#10003; 编译完成: 0 errors, 0 warnings</div>
+<div class="output-line cmd"><span class="output-prompt">$</span> arm-none-eabi-size firmware.elf</div>
+<div class="output-line highlight">   text    data     bss     dec     hex</div>
+<div class="output-line highlight">  12418     128    3120   15666    3d32</div>
+<div class="output-line success">&#10003; 固件生成: WiFi气象站_v1.0.hex</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <button class="theme-toggle" onclick="toggleTheme()"><span id="themeIconBtn">&#127769;</span></button>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal" style="display:none">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">编辑器设置</h3>
+                <button class="modal-close" onclick="closeModal('settingsModal')">&#10005;</button>
+            </div>
+            <div class="modal-body">
+                <div style="margin-bottom:16px">
+                    <label style="display:block;margin-bottom:6px;font-weight:600">字体大小</label>
+                    <select class="select" style="width:100%">
+                        <option>12px</option><option selected>14px</option><option>16px</option><option>18px</option>
+                    </select>
+                </div>
+                <div style="margin-bottom:16px">
+                    <label style="display:block;margin-bottom:6px;font-weight:600">Tab 大小</label>
+                    <select class="select" style="width:100%">
+                        <option selected>2 空格</option><option>4 空格</option><option>8 空格</option>
+                    </select>
+                </div>
+                <div style="margin-bottom:16px">
+                    <label style="display:block;margin-bottom:6px;font-weight:600">主题</label>
+                    <select class="select" style="width:100%">
+                        <option selected>Catppuccin Mocha</option><option>Monokai</option><option>GitHub Dark</option>
+                    </select>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px">
+                    <input type="checkbox" id="wordWrap" checked> <label for="wordWrap">自动换行</label>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+                    <input type="checkbox" id="minimap" checked> <label for="minimap">显示缩略图</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost btn-md" onclick="closeModal('settingsModal')">取消</button>
+                <button class="btn btn-primary btn-md" onclick="closeModal('settingsModal');showToast('success','设置已保存')">保存设置</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleTheme() {
+            const h = document.documentElement;
+            const t = h.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            h.setAttribute('data-theme', t);
+            const icons = document.querySelectorAll('#themeIcon, #themeIconBtn');
+            icons.forEach(el => el.textContent = t === 'dark' ? '☀️' : '🌙');
+        }
+
+        // Bottom panel tab switching
+        function switchBottomTab(el, tabName) {
+            document.querySelectorAll('.panel-bottom-tab').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            ['trace', 'problems', 'output'].forEach(name => {
+                const panel = document.getElementById('tab-' + name);
+                if (panel) panel.style.display = name === tabName ? 'block' : 'none';
+            });
+        }
+
+        // Toast notifications
+        function showToast(type, message) {
+            const container = document.getElementById('toastContainer');
+            const icons = { success: '✓', error: '✕', info: 'ℹ' };
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerHTML = `
+                <span class="toast-icon">${icons[type] || icons.info}</span>
+                <span>${message}</span>
+                <button class="toast-close" onclick="this.parentElement.remove()">✕</button>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('toast-exit');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Modal
+        function openModal(id) {
+            document.getElementById(id).style.display = 'flex';
+        }
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        // Build handler
+        function handleBuild() {
+            showToast('info', '正在编译项目...');
+            setTimeout(() => {
+                showToast('success', '编译成功! 0 错误, 0 警告');
+            }, 2000);
+        }
+
+        // Save handler
+        function handleSave() {
+            showToast('success', '文件已保存');
+        }
+
+        // Mobile sidebar toggle
+        document.querySelector('.hamburger-btn')?.addEventListener('click', () => {
+            document.body.classList.toggle('sidebar-open');
+        });
+        document.querySelector('.icon-btn[data-tooltip="切换构建面板"]')?.addEventListener('click', () => {
+            document.body.classList.toggle('right-open');
+        });
+
+        // Close modal on overlay click
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) overlay.style.display = 'none';
+            });
+        });
+
+        // Animate donut charts on load
+        document.addEventListener('DOMContentLoaded', () => {
+            const flashes = document.querySelectorAll('.donut-fill');
+            flashes.forEach(el => {
+                const dashoffset = el.style.strokeDashoffset || el.getAttribute('stroke-dashoffset');
+                el.style.strokeDashoffset = '188.5';
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        el.style.strokeDashoffset = dashoffset || (el.classList.contains('flash') ? '150' : '158');
+                    });
+                });
+            });
+
+            // Animate resource bars
+            const bars = document.querySelectorAll('.resource-bar-fill');
+            bars.forEach(bar => {
+                const targetWidth = bar.style.width;
+                bar.style.width = '0%';
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        bar.style.width = targetWidth;
+                    });
+                });
+            });
+        });
+    </script>
+</body>
+</html>

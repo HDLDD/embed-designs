@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>器件选型工作台 — 嵌入式开发平台</title>
+    <style>
+        :root {
+            --bg-primary: #ffffff; --bg-secondary: #f8fafc; --bg-tertiary: #f1f5f9; --bg-elevated: #ffffff;
+            --bg-panel-left: #fafbfc; --bg-panel-center: #f0f2f5; --bg-panel-right: #fafbfc;
+            --text-primary: #0f172a; --text-secondary: #475569; --text-tertiary: #94a3b8; --text-inverse: #ffffff;
+            --border-default: #e2e8f0; --border-strong: #cbd5e1; --border-focus: #3b82f6;
+            --accent-blue: #3b82f6; --accent-blue-hover: #2563eb; --accent-blue-light: #eff6ff;
+            --accent-green: #22c55e; --accent-green-light: #dcfce7;
+            --accent-orange: #f97316; --accent-orange-light: #fff7ed;
+            --accent-red: #ef4444; --accent-red-light: #fef2f2;
+            --accent-purple: #8b5cf6; --accent-purple-light: #f5f3ff;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05); --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1);
+            --shadow-toolbar: 0 2px 8px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+            --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px;
+            --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px;
+            --font-mono: 'JetBrains Mono', monospace; --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --transition-fast: 150ms ease; --sidebar-width: 240px; --header-height: 56px;
+        }
+        [data-theme="dark"] {
+            --bg-primary: #0f172a; --bg-secondary: #1e293b; --bg-tertiary: #334155; --bg-elevated: #1e293b;
+            --bg-panel-left: #111827; --bg-panel-center: #1a2332; --bg-panel-right: #111827;
+            --text-primary: #f1f5f9; --text-secondary: #94a3b8; --text-tertiary: #64748b; --text-inverse: #0f172a;
+            --border-default: #334155; --border-strong: #475569; --border-focus: #60a5fa;
+            --accent-blue-light: #1e3a5f; --accent-green-light: #064e3b; --accent-orange-light: #78350f; --accent-red-light: #7f1d1d; --accent-purple-light: #4c1d95;
+            --shadow-toolbar: 0 2px 8px rgba(0,0,0,0.2), 0 1px 2px rgba(0,0,0,0.15);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: var(--font-sans); background: var(--bg-secondary); color: var(--text-primary); }
+
+        .app-layout { display: flex; min-height: 100vh; }
+        .sidebar { width: var(--sidebar-width); background: var(--bg-primary); border-right: 1px solid var(--border-default); position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; display: flex; flex-direction: column; }
+        .sidebar-logo { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border-default); display: flex; align-items: center; gap: var(--space-3); }
+        .sidebar-logo .logo-icon { width: 32px; height: 32px; background: var(--accent-blue); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; }
+        .sidebar-logo .logo-text { font-size: 15px; font-weight: 600; }
+        .sidebar-nav { flex: 1; padding: var(--space-4) var(--space-3); overflow-y: auto; }
+        .nav-section { margin-bottom: var(--space-6); }
+        .nav-section-title { font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; padding: 0 var(--space-3); margin-bottom: var(--space-2); }
+        .nav-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); color: var(--text-secondary); text-decoration: none; font-size: 14px; transition: all var(--transition-fast); }
+        .nav-item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .nav-item.active { background: var(--accent-blue-light); color: var(--accent-blue); font-weight: 500; }
+        .nav-item .icon { width: 20px; text-align: center; font-size: 16px; }
+        .sidebar-footer { padding: var(--space-4); border-top: 1px solid var(--border-default); }
+        .user-info { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); }
+        .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent-purple); display: flex; align-items: center; justify-content: center; color: white; font-size: 14px; font-weight: 600; }
+        .user-name { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+        .user-plan { font-size: 12px; color: var(--text-tertiary); }
+
+        .main-content { flex: 1; margin-left: var(--sidebar-width); display: flex; flex-direction: column; }
+        .top-bar { height: var(--header-height); background: var(--bg-primary); border-bottom: 1px solid var(--border-default); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-6); position: sticky; top: 0; z-index: 50; }
+        .breadcrumb { display: flex; align-items: center; gap: var(--space-2); font-size: 14px; color: var(--text-secondary); }
+        .breadcrumb a { color: var(--text-secondary); text-decoration: none; }
+        .breadcrumb .current { color: var(--text-primary); font-weight: 500; }
+        .top-bar-right { display: flex; align-items: center; gap: var(--space-3); }
+        .icon-btn { width: 36px; height: 36px; border-radius: var(--radius-md); border: none; background: transparent; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: all var(--transition-fast); position: relative; }
+        .icon-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .icon-btn[data-tooltip]:hover::after { content: attr(data-tooltip); position: absolute; bottom: -30px; left: 50%; transform: translateX(-50%); padding: 3px 8px; background: var(--text-primary); color: var(--text-inverse); font-size: 11px; border-radius: 4px; white-space: nowrap; z-index: 10; pointer-events: none; }
+
+        /* ========== 工作台三栏布局 ========== */
+        .workspace { display: flex; flex: 1; height: calc(100vh - var(--header-height)); }
+
+        /* 面板分隔线 — 渐变淡出 */
+        .panel-divider { width: 1px; background: linear-gradient(180deg, var(--border-strong) 0%, var(--border-default) 30%, var(--border-default) 70%, var(--border-strong) 100%); flex-shrink: 0; position: relative; cursor: col-resize; transition: background 0.2s; }
+        .panel-divider:hover { background: var(--accent-blue); width: 2px; margin: 0 -0.5px; }
+        .panel-divider::after { content: ''; position: absolute; top: 0; left: -4px; right: -4px; bottom: 0; }
+
+        .panel-left { width: 240px; background: var(--bg-panel-left); display: flex; flex-direction: column; flex-shrink: 0; }
+        .panel-center { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        .panel-right { width: 280px; background: var(--bg-panel-right); display: flex; flex-direction: column; flex-shrink: 0; }
+
+        /* ========== 面板头部 — 渐变背景 ========== */
+        .panel-header {
+            padding: var(--space-3) var(--space-5); border-bottom: 1px solid var(--border-default);
+            font-size: 11px; font-weight: 700; color: var(--text-secondary); display: flex; align-items: center; justify-content: space-between;
+            text-transform: uppercase; letter-spacing: 1px;
+            background: linear-gradient(135deg, var(--bg-tertiary) 0%, var(--bg-primary) 100%);
+        }
+        .panel-header .header-badge { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 10px; background: var(--accent-blue-light); color: var(--accent-blue); text-transform: none; letter-spacing: 0; }
+
+        /* ========== 左侧：器件库组件树 ========== */
+        .panel-search { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-default); }
+        .panel-search .input { font-size: 13px; padding: var(--space-2) var(--space-3); }
+        .input, .select { border-radius: 12px; }
+        .component-list { flex: 1; overflow-y: auto; padding: var(--space-2); }
+        .component-category { margin-bottom: var(--space-1); }
+        .category-header {
+            display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3);
+            font-size: 12px; font-weight: 700; color: var(--text-secondary); cursor: pointer; border-radius: var(--radius-sm);
+            text-transform: uppercase; letter-spacing: 0.3px;
+        }
+        .category-header:hover { background: var(--bg-tertiary); }
+
+        /* 拖拽指示器 — 左侧抓点 */
+        .component-item {
+            display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+            font-size: 13px; color: var(--text-secondary); cursor: pointer; border-radius: var(--radius-sm); transition: all var(--transition-fast);
+            border-left: 3px solid transparent; position: relative;
+        }
+        .component-item::before {
+            content: '⠿'; position: absolute; left: 2px; top: 50%; transform: translateY(-50%);
+            font-size: 10px; color: var(--text-tertiary); opacity: 0; transition: opacity var(--transition-fast);
+        }
+        .component-item:hover::before { opacity: 0.6; }
+        .component-item:hover { border-left-color: var(--accent-blue); background: var(--accent-blue-light); color: var(--text-primary); padding-left: calc(var(--space-4) + 2px); }
+        .component-item.selected { background: var(--accent-blue-light); color: var(--accent-blue); font-weight: 500; border-left-color: var(--accent-blue); }
+
+        /* 交替行背景 */
+        .component-item:nth-child(odd) { background: transparent; }
+        .component-item:nth-child(even) { background: color-mix(in srgb, var(--bg-tertiary) 30%, transparent); }
+        .component-item.selected:nth-child(odd), .component-item.selected:nth-child(even) { background: var(--accent-blue-light); }
+
+        /* 按类型着色的图标 */
+        .comp-icon { width: 18px; height: 18px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; color: white; }
+        .comp-icon.mcu { background: var(--accent-blue); }
+        .comp-icon.sensor { background: var(--accent-green); }
+        .comp-icon.display { background: var(--accent-purple); }
+        .comp-icon.power { background: var(--accent-orange); }
+        .comp-icon.wireless { background: #06b6d4; }
+        .comp-icon.comm { background: var(--accent-orange); }
+
+        /* ========== 中间：MCU引脚图 ========== */
+        .canvas-toolbar {
+            padding: var(--space-2) var(--space-5); border-bottom: 1px solid var(--border-default);
+            display: flex; align-items: center; gap: var(--space-2); background: var(--bg-primary);
+            box-shadow: var(--shadow-toolbar);
+        }
+        .toolbar-btn {
+            padding: var(--space-1) var(--space-3); font-size: 13px; border-radius: var(--radius-sm);
+            border: 1px solid var(--border-default); background: var(--bg-primary); color: var(--text-secondary);
+            cursor: pointer; transition: all var(--transition-fast); display: flex; align-items: center; gap: var(--space-1);
+            position: relative;
+        }
+        .toolbar-btn:hover { border-color: var(--accent-blue); color: var(--accent-blue); background: var(--accent-blue-light); }
+        .toolbar-btn[data-tooltip]:hover::after {
+            content: attr(data-tooltip); position: absolute; bottom: -28px; left: 50%; transform: translateX(-50%);
+            padding: 3px 8px; background: var(--text-primary); color: var(--text-inverse); font-size: 11px;
+            border-radius: 4px; white-space: nowrap; z-index: 10; pointer-events: none;
+        }
+        .toolbar-divider { width: 1px; height: 20px; background: var(--border-default); margin: 0 var(--space-1); }
+
+        /* 缩放控件 */
+        .zoom-controls {
+            display: flex; align-items: center; gap: 2px; margin-left: auto;
+            background: var(--bg-tertiary); border-radius: var(--radius-sm); padding: 2px;
+        }
+        .zoom-btn {
+            width: 28px; height: 28px; border: none; background: transparent; color: var(--text-secondary);
+            border-radius: 4px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center;
+            transition: all var(--transition-fast);
+        }
+        .zoom-btn:hover { background: var(--bg-primary); color: var(--text-primary); }
+        .zoom-label { font-size: 12px; font-family: var(--font-mono); color: var(--text-tertiary); padding: 0 6px; min-width: 40px; text-align: center; }
+
+        /* 画布区域 — 点阵背景 */
+        .canvas-area {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            background-color: var(--bg-panel-center);
+            background-image: radial-gradient(circle, var(--border-default) 0.8px, transparent 0.8px);
+            background-size: 20px 20px;
+            position: relative; overflow: hidden;
+        }
+
+        /* MCU芯片图 */
+        .mcu-chip { position: relative; width: 320px; }
+        .mcu-body { background: var(--bg-primary); border: 2px solid var(--border-strong); border-radius: var(--radius-lg); padding: var(--space-6) var(--space-4); box-shadow: var(--shadow-md); }
+        .mcu-label { text-align: center; margin-bottom: var(--space-4); }
+        .mcu-label .chip-name { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+        .mcu-label .chip-model { font-size: 11px; color: var(--text-tertiary); font-family: var(--font-mono); letter-spacing: 0.5px; }
+        .mcu-pins { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1); }
+        .pin-list { display: flex; flex-direction: column; gap: 2px; }
+        .pin-list.left { align-items: flex-end; }
+        .pin-list.right { align-items: flex-start; }
+
+        /* 引脚样式 — 更鲜艳的颜色 */
+        .pin {
+            display: flex; align-items: center; gap: var(--space-2); padding: 3px var(--space-2); border-radius: 4px;
+            font-size: 12px; font-family: var(--font-mono); cursor: pointer; transition: all var(--transition-fast);
+            position: relative;
+        }
+        .pin-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-default); flex-shrink: 0; transition: all var(--transition-fast); }
+        .pin-num { font-size: 11px; color: var(--text-tertiary); min-width: 20px; }
+        .pin-name { font-weight: 500; font-size: 12px; letter-spacing: 0.2px; }
+        .pin-label { font-size: 11px; color: var(--text-tertiary); }
+
+        .pin.used { background: var(--accent-green-light); color: #15803d; }
+        .pin.used .pin-dot { background: var(--accent-green); box-shadow: 0 0 4px rgba(34,197,94,0.4); }
+        .pin.warning { background: var(--accent-orange-light); color: #c2410c; }
+        .pin.warning .pin-dot { background: var(--accent-orange); box-shadow: 0 0 4px rgba(249,115,22,0.4); }
+        .pin.error { background: var(--accent-red-light); color: #b91c1c; }
+        .pin.error .pin-dot { background: var(--accent-red); box-shadow: 0 0 4px rgba(239,68,68,0.4); }
+
+        /* 引脚悬停 — 发光效果 */
+        .pin:hover { background: var(--accent-blue-light); transform: scale(1.03); }
+        .pin:hover .pin-dot { box-shadow: 0 0 8px var(--accent-blue); transform: scale(1.3); }
+        .pin.used:hover { background: var(--accent-green-light); }
+        .pin.used:hover .pin-dot { box-shadow: 0 0 8px var(--accent-green); }
+        .pin.warning:hover { background: var(--accent-orange-light); }
+        .pin.warning:hover .pin-dot { box-shadow: 0 0 8px var(--accent-orange); }
+        .pin.error:hover { background: var(--accent-red-light); }
+        .pin.error:hover .pin-dot { box-shadow: 0 0 8px var(--accent-red); }
+
+        /* 选中引脚 — 脉冲环动画 */
+        .pin.selected { outline: 2px solid var(--accent-blue); outline-offset: 1px; }
+        .pin.selected .pin-dot { animation: pinPulse 1.5s ease-in-out infinite; }
+        @keyframes pinPulse {
+            0%, 100% { box-shadow: 0 0 0 0 var(--accent-blue); transform: scale(1); }
+            50% { box-shadow: 0 0 0 4px rgba(59,130,246,0.25); transform: scale(1.2); }
+        }
+
+        .mcu-notch { width: 40px; height: 8px; background: var(--border-default); border-radius: 4px; margin: 0 auto var(--space-3); }
+
+        /* ========== 右侧：校验面板 ========== */
+        /* 校验摘要徽章 */
+        .validation-summary {
+            display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4);
+            margin: var(--space-3) var(--space-4) 0; border-radius: var(--radius-md);
+            background: linear-gradient(135deg, var(--bg-tertiary) 0%, var(--bg-primary) 100%);
+            border: 1px solid var(--border-default);
+        }
+        .summary-badge { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; }
+        .summary-badge.pass { background: var(--accent-green-light); color: #15803d; }
+        .summary-badge.warn { background: var(--accent-orange-light); color: #c2410c; }
+        .summary-badge.fail { background: var(--accent-red-light); color: #b91c1c; }
+
+        .validation-section { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-default); }
+        .validation-title { font-size: 12px; font-weight: 700; color: var(--text-secondary); margin-bottom: var(--space-2); display: flex; align-items: center; gap: var(--space-2); text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* 校验项 — 带背景色 */
+        .validation-item {
+            display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-2);
+            font-size: 13px; border-radius: var(--radius-sm); margin-bottom: 2px;
+            transition: background var(--transition-fast);
+        }
+        .validation-item .icon { font-size: 13px; flex-shrink: 0; }
+        .validation-item.pass { color: #15803d; background: var(--accent-green-light); }
+        .validation-item.warn { color: #c2410c; background: var(--accent-orange-light); }
+        .validation-item.fail { color: #b91c1c; background: var(--accent-red-light); animation: failBgPulse 2s ease-in-out infinite; }
+
+        @keyframes failBgPulse {
+            0%, 100% { background: var(--accent-red-light); }
+            50% { background: rgba(239,68,68,0.12); }
+        }
+
+        /* 错误脉冲动画 */
+        .validation-item.fail .icon { animation: errorPulse 1.8s ease-in-out infinite; }
+        .validation-item.warn .icon { animation: warnPulse 2.2s ease-in-out infinite; }
+        @keyframes errorPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.2); opacity: 0.7; } }
+        @keyframes warnPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+
+        /* 资源占用条 — 渐变填充 */
+        .resource-bar { display: flex; align-items: center; justify-content: space-between; padding: var(--space-2) 0; font-size: 13px; }
+        .resource-bar .label { color: var(--text-secondary); min-width: 44px; font-weight: 500; }
+        .resource-bar .value { font-family: var(--font-mono); font-weight: 600; font-size: 12px; min-width: 48px; text-align: right; }
+        .resource-bar .bar-wrap { flex: 1; margin: 0 var(--space-3); height: 6px; background: var(--bg-tertiary); border-radius: 3px; overflow: hidden; }
+        .resource-bar .bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+        .bar-fill.green { background: linear-gradient(90deg, #22c55e, #4ade80); }
+        .bar-fill.orange { background: linear-gradient(90deg, #f97316, #fb923c); }
+        .bar-fill.red { background: linear-gradient(90deg, #ef4444, #f87171); }
+        /* 高占用渐变条 — 绿到黄到红 */
+        .bar-fill.gradient-high { background: linear-gradient(90deg, #22c55e 0%, #eab308 60%, #ef4444 100%); }
+
+        .panel-actions { padding: var(--space-4) var(--space-5); margin-top: auto; border-top: 1px solid var(--border-default); display: flex; gap: var(--space-3); }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); font-size: 14px; font-weight: 500; border: none; border-radius: 20px; cursor: pointer; transition: all var(--transition-fast); }
+        .btn:focus { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+        .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: var(--text-inverse); }
+        .btn-primary:hover { background: linear-gradient(135deg, #5558e6, #7c4ddf); }
+        .btn-ghost { background: transparent; color: var(--text-secondary); border: 1px solid var(--border-default); }
+        .btn-ghost:hover { background: var(--bg-tertiary); color: var(--text-primary); border-color: var(--border-strong); }
+        .btn-danger { background: var(--accent-red); color: var(--text-inverse); }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-default); }
+        .btn-secondary:hover { background: var(--border-default); }
+        .btn-sm { padding: var(--space-1) var(--space-3); font-size: 13px; }
+        .btn-md { padding: var(--space-2) var(--space-4); font-size: 14px; }
+        .btn-lg { padding: var(--space-3) var(--space-6); font-size: 15px; }
+        .btn-block { width: 100%; }
+
+        .tag { display: inline-flex; align-items: center; padding: 2px var(--space-2); font-size: 12px; font-weight: 500; border-radius: var(--radius-sm); }
+        .tag-blue { background: var(--accent-blue-light); color: var(--accent-blue); }
+        .tag-green { background: var(--accent-green-light); color: var(--accent-green); }
+        .tag-orange { background: var(--accent-orange-light); color: var(--accent-orange); }
+        .tag-red { background: var(--accent-red-light); color: var(--accent-red); }
+
+        .theme-toggle { position: fixed; bottom: var(--space-6); right: var(--space-6); width: 48px; height: 48px; border-radius: 50%; background: var(--accent-blue); color: white; border: none; cursor: pointer; box-shadow: var(--shadow-md); display: flex; align-items: center; justify-content: center; font-size: 20px; z-index: 1000; position: relative; overflow: hidden; }
+
+        /* Ripple effect for buttons */
+        .btn, .icon-btn, .toolbar-btn, .zoom-btn, .hamburger-btn, .right-toggle-btn, .theme-toggle { position: relative; overflow: hidden; }
+        .btn::after, .icon-btn::after, .toolbar-btn::after, .zoom-btn::after, .hamburger-btn::after, .right-toggle-btn::after, .theme-toggle::after {
+            content: ''; position: absolute; top: 50%; left: 50%; width: 0; height: 0;
+            background: rgba(255,255,255,0.3); border-radius: 50%; transform: translate(-50%, -50%);
+            transition: width 0.4s ease, height 0.4s ease, opacity 0.4s ease; opacity: 0;
+        }
+        .btn:active::after, .icon-btn:active::after, .toolbar-btn:active::after, .zoom-btn:active::after,
+        .hamburger-btn:active::after, .right-toggle-btn:active::after, .theme-toggle:active::after {
+            width: 200px; height: 200px; opacity: 1; transition: 0s;
+        }
+
+        /* Toast notification */
+        .toast-container { position: fixed; top: calc(var(--header-height) + var(--space-4)); right: var(--space-6); z-index: 2000; display: flex; flex-direction: column; gap: var(--space-2); }
+        .toast { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5); border-radius: 16px; box-shadow: var(--shadow-md); font-size: 14px; font-weight: 500; animation: toastSlideIn 0.3s ease-out; min-width: 280px; }
+        .toast.success { background: var(--accent-green-light); color: #15803d; border: 1px solid var(--accent-green); }
+        .toast.error { background: var(--accent-red-light); color: #b91c1c; border: 1px solid var(--accent-red); }
+        .toast.warning { background: var(--accent-orange-light); color: #c2410c; border: 1px solid var(--accent-orange); }
+        .toast-icon { font-size: 18px; flex-shrink: 0; }
+        .toast-close { margin-left: auto; background: none; border: none; cursor: pointer; font-size: 16px; opacity: 0.7; transition: opacity var(--transition-fast); }
+        .toast-close:hover { opacity: 1; }
+        @keyframes toastSlideIn { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes toastSlideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(100%); } }
+
+        /* Modal overlay */
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(8px); z-index: 1500; display: flex; align-items: center; justify-content: center; animation: fadeIn 0.2s ease-out; }
+        .modal { background: var(--bg-primary); border-radius: 24px; box-shadow: var(--shadow-md); width: 100%; max-width: 400px; animation: modalSlideIn 0.25s ease-out; }
+        .modal-sm { max-width: 360px; }
+        .modal-header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border-default); }
+        .modal-title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+        .modal-close { width: 28px; height: 28px; border-radius: 50%; border: none; background: transparent; color: var(--text-secondary); cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all var(--transition-fast); }
+        .modal-close:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .modal-body { padding: var(--space-5); font-size: 14px; color: var(--text-secondary); line-height: 1.6; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-top: 1px solid var(--border-default); }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes modalSlideIn { from { opacity: 0; transform: scale(0.95) translateY(-10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+        /* 响应式按钮 */
+        .hamburger-btn { display: none; align-items: center; justify-content: center; width: 36px; height: 36px; border: none; background: transparent; color: var(--text-secondary); cursor: pointer; font-size: 20px; border-radius: var(--radius-md); }
+        .hamburger-btn:hover { background: var(--bg-tertiary); }
+        .right-toggle-btn { display: none; align-items: center; justify-content: center; width: 36px; height: 36px; border: none; background: transparent; color: var(--text-secondary); cursor: pointer; font-size: 18px; border-radius: var(--radius-md); }
+        .right-toggle-btn:hover { background: var(--bg-tertiary); }
+
+        /* 页面进入动画 */
+        .page-enter { animation: pageSlideIn 0.4s ease-out; }
+        @keyframes pageSlideIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 组件树淡入动画 */
+        .animate-fade-in { animation: fadeInUp 0.35s ease-out both; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+
+        /* ========== 响应式媒体查询 ========== */
+        @media (max-width: 1024px) {
+            .panel-left { width: 200px; }
+            .panel-right { width: 260px; }
+        }
+        @media (max-width: 768px) {
+            .panel-left { display: none; }
+            .panel-right { display: none; }
+            .panel-divider { display: none; }
+            .hamburger-btn { display: flex; }
+            .right-toggle-btn { display: flex; }
+            .workspace { flex-direction: column; }
+            .canvas-area { min-height: 50vh; }
+            .top-bar { flex-wrap: wrap; }
+            .sidebar { transform: translateX(-100%); transition: transform 0.25s ease; }
+            body.sidebar-open .sidebar { transform: translateX(0); }
+            .panel-right { position: fixed; right: 0; top: var(--header-height); bottom: 0; z-index: 90; transform: translateX(100%); transition: transform 0.25s ease; width: 280px; }
+            body.right-open .panel-right { display: flex; transform: translateX(0); }
+        }
+        @media (max-width: 480px) {
+            .content { padding: 8px; }
+            .top-bar { font-size: 13px; }
+            .chip-name { font-size: 14px; }
+            .pin { font-size: 11px; }
+            .panel-header { font-size: 10px; }
+            .validation-item { font-size: 12px; }
+            .resource-bar { font-size: 12px; }
+        }
+        /* Global rounded style override */
+        .modal { border-radius: 24px !important; }
+        .modal-close { border-radius: 50% !important; }
+        .btn { border-radius: 20px !important; }
+        .btn-sm { border-radius: 16px !important; }
+        .btn-lg { border-radius: 24px !important; }
+        .toast { border-radius: 16px !important; }
+        .input, .select { border-radius: 12px !important; }
+    </style>
+</head>
+<body>
+    <div class="app-layout">
+        <aside class="sidebar">
+            <div class="sidebar-logo"><div class="logo-icon">⚡</div><span class="logo-text">嵌入式开发平台</span></div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">工作台</div>
+                    <a href="projects.html" class="nav-item"><span class="icon">📁</span><span>我的项目</span></a>
+                    <a href="requirement.html" class="nav-item"><span class="icon">📝</span><span>新建项目</span></a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">开发工具</div>
+                    <a href="selection.html" class="nav-item active"><span class="icon">🔧</span><span>器件选型</span></a>
+                    <a href="pinout.html" class="nav-item"><span class="icon">🔌</span><span>引脚分配</span></a>
+                    <a href="schematic.html" class="nav-item"><span class="icon">📐</span><span>原理图</span></a>
+                    <a href="code-editor.html" class="nav-item"><span class="icon">💻</span><span>代码编辑</span></a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">其他</div>
+                    <a href="reverse.html" class="nav-item"><span class="icon">🔄</span><span>逆向重构</span></a>
+                </div>
+            </nav>
+            <div class="sidebar-footer"><div class="user-info"><div class="user-avatar">张</div><div><div class="user-name">张工</div><div class="user-plan">专业版</div></div></div></div>
+        </aside>
+
+        <main class="main-content page-enter">
+            <header class="top-bar">
+                <button class="icon-btn hamburger-btn" data-tooltip="切换侧边栏" aria-label="Toggle sidebar">☰</button>
+                <div class="breadcrumb"><a href="projects.html">我的项目</a><span>/</span><a href="#">WiFi气象站</a><span>/</span><span class="current">器件选型</span></div>
+                <div class="top-bar-right">
+                    <span class="tag tag-green">✓ 校验通过</span>
+                    <button class="icon-btn right-toggle-btn" data-tooltip="切换右面板" aria-label="Toggle panel">📋</button>
+                    <button class="icon-btn" data-tooltip="切换主题" onclick="toggleTheme()">🌙</button>
+                </div>
+            </header>
+
+            <div class="workspace">
+                <!-- 左面板：器件库 -->
+                <div class="panel-left">
+                    <div class="panel-header">器件库 <span class="header-badge">14</span></div>
+                    <div class="panel-search"><input type="text" class="input" placeholder="搜索器件..."></div>
+                    <div class="component-list">
+                        <div class="component-category">
+                            <div class="category-header animate-fade-in" style="animation-delay: 0s;">MCU</div>
+                            <div class="component-item selected animate-fade-in" style="animation-delay: 0.05s;"><span class="comp-icon mcu">M</span>STM32F103C8T6</div>
+                            <div class="component-item animate-fade-in" style="animation-delay: 0.1s;"><span class="comp-icon mcu">M</span>STM32F407VET6</div>
+                            <div class="component-item animate-fade-in" style="animation-delay: 0.15s;"><span class="comp-icon mcu">M</span>ESP32-WROOM-32</div>
+                            <div class="component-item animate-fade-in" style="animation-delay: 0.2s;"><span class="comp-icon mcu">M</span>STC89C52RC</div>
+                        </div>
+                        <div class="component-category">
+                            <div class="category-header animate-fade-in" style="animation-delay: 0.25s;">传感器</div>
+                            <div class="component-item animate-fade-in" style="animation-delay: 0.3s;"><span class="comp-icon sensor">S</span>DHT11 温湿度</div>
+                            <div class="component-item animate-fade-in" style="animation-delay: 0.35s;"><span class="comp-icon sensor">S</span>DS18B20 温度</div>
+                            <div class="component-item animate-fade-in" style="animation-delay: 0.4s;"><span class="comp-icon sensor">S</span>BH1750 光照</div>
+                            <div class="component-item animate-fade-in" style="animation-delay: 0.45s;"><span class="comp-icon sensor">S</span>MPU6050 姿态</div>
+                        </div>
+                        <div class="component-category">
+                            <div class="category-header animate-fade-in" style="animation-delay: 0.5s;">显示屏</div>
+                            <div class="component-item animate-fade-in" style="animation-delay: 0.55s;"><span class="comp-icon display">D</span>SSD1306 OLED 0.96"</div>
+                            <div class="component-item animate-fade-in" style="animation-delay: 0.6s;"><span class="comp-icon display">D</span>ST7735 TFT 1.8"</div>
+                            <div class="component-item animate-fade-in" style="animation-delay: 0.65s;"><span class="comp-icon display">D</span>ILI9341 TFT 2.8"</div>
+                        </div>
+                        <div class="component-category">
+                            <div class="category-header animate-fade-in" style="animation-delay: 0.7s;">电源</div>
+                            <div class="component-item animate-fade-in" style="animation-delay: 0.75s;"><span class="comp-icon power">P</span>AMS1117-3.3</div>
+                            <div class="component-item animate-fade-in" style="animation-delay: 0.8s;"><span class="comp-icon power">P</span>LM7805</div>
+                        </div>
+                        <div class="component-category">
+                            <div class="category-header animate-fade-in" style="animation-delay: 0.85s;">无线</div>
+                            <div class="component-item animate-fade-in" style="animation-delay: 0.9s;"><span class="comp-icon wireless">W</span>ESP8266 ESP-01</div>
+                            <div class="component-item animate-fade-in" style="animation-delay: 0.95s;"><span class="comp-icon wireless">W</span>nRF24L01</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-divider"></div>
+
+                <!-- 中间：MCU引脚图 -->
+                <div class="panel-center">
+                    <div class="canvas-toolbar">
+                        <button class="btn btn-ghost btn-md" data-tooltip="分配外设">📋 分配外设</button>
+                        <button class="btn btn-ghost btn-md" data-tooltip="撤销操作">↩ 撤销</button>
+                        <button class="btn btn-primary btn-md" data-tooltip="自动分配引脚" onclick="openModal('autoAssignModal')">⚡ 自动分配</button>
+                        <div class="toolbar-divider"></div>
+                        <div class="zoom-controls">
+                            <button class="icon-btn zoom-btn" data-tooltip="缩小" onclick="zoomOut()">−</button>
+                            <span class="zoom-label" id="zoomLevel">100%</span>
+                            <button class="icon-btn zoom-btn" data-tooltip="放大" onclick="zoomIn()">+</button>
+                            <button class="icon-btn zoom-btn" data-tooltip="重置缩放" onclick="zoomReset()">↻</button>
+                        </div>
+                    </div>
+                    <div class="canvas-area" id="canvasArea">
+                        <div class="mcu-chip" id="mcuChip" style="transform: scale(1); transition: transform 0.3s ease;">
+                            <div class="mcu-body">
+                                <div class="mcu-notch"></div>
+                                <div class="mcu-label">
+                                    <div class="chip-name">STM32F103C8T6</div>
+                                    <div class="chip-model">LQFP-48 | ARM Cortex-M3</div>
+                                </div>
+                                <div class="mcu-pins">
+                                    <div class="pin-list left">
+                                        <div class="pin" onclick="selectPin(this)"><span class="pin-name">PA0</span><span class="pin-label">ADC1_CH0</span><span class="pin-dot"></span></div>
+                                        <div class="pin" onclick="selectPin(this)"><span class="pin-name">PA1</span><span class="pin-label">ADC1_CH1</span><span class="pin-dot"></span></div>
+                                        <div class="pin used" onclick="selectPin(this)"><span class="pin-name">PA2</span><span class="pin-label">→ DHT11</span><span class="pin-dot"></span></div>
+                                        <div class="pin" onclick="selectPin(this)"><span class="pin-name">PA3</span><span class="pin-label">ADC1_CH3</span><span class="pin-dot"></span></div>
+                                        <div class="pin used" onclick="selectPin(this)"><span class="pin-name">PA9</span><span class="pin-label">→ UART1_TX</span><span class="pin-dot"></span></div>
+                                        <div class="pin used" onclick="selectPin(this)"><span class="pin-name">PA10</span><span class="pin-label">→ UART1_RX</span><span class="pin-dot"></span></div>
+                                        <div class="pin used" onclick="selectPin(this)"><span class="pin-name">PB6</span><span class="pin-label">→ I2C1_SCL</span><span class="pin-dot"></span></div>
+                                        <div class="pin used" onclick="selectPin(this)"><span class="pin-name">PB7</span><span class="pin-label">→ I2C1_SDA</span><span class="pin-dot"></span></div>
+                                        <div class="pin" onclick="selectPin(this)"><span class="pin-name">PB8</span><span class="pin-label">TIM4_CH3</span><span class="pin-dot"></span></div>
+                                        <div class="pin" onclick="selectPin(this)"><span class="pin-name">PB9</span><span class="pin-label">TIM4_CH4</span><span class="pin-dot"></span></div>
+                                    </div>
+                                    <div class="pin-list right">
+                                        <div class="pin" onclick="selectPin(this)"><span class="pin-dot"></span><span class="pin-name">PA4</span><span class="pin-label">SPI1_NSS</span></div>
+                                        <div class="pin" onclick="selectPin(this)"><span class="pin-dot"></span><span class="pin-name">PA5</span><span class="pin-label">SPI1_SCK</span></div>
+                                        <div class="pin" onclick="selectPin(this)"><span class="pin-dot"></span><span class="pin-name">PA6</span><span class="pin-label">SPI1_MISO</span></div>
+                                        <div class="pin" onclick="selectPin(this)"><span class="pin-dot"></span><span class="pin-name">PA7</span><span class="pin-label">SPI1_MOSI</span></div>
+                                        <div class="pin warning" onclick="selectPin(this)"><span class="pin-dot"></span><span class="pin-name">PA8</span><span class="pin-label">⚠ TIM1_CH1</span></div>
+                                        <div class="pin" onclick="selectPin(this)"><span class="pin-dot"></span><span class="pin-name">PA11</span><span class="pin-label">USB_DM</span></div>
+                                        <div class="pin" onclick="selectPin(this)"><span class="pin-dot"></span><span class="pin-name">PA12</span><span class="pin-label">USB_DP</span></div>
+                                        <div class="pin" onclick="selectPin(this)"><span class="pin-dot"></span><span class="pin-name">PA13</span><span class="pin-label">SWDIO</span></div>
+                                        <div class="pin" onclick="selectPin(this)"><span class="pin-dot"></span><span class="pin-name">PA14</span><span class="pin-label">SWCLK</span></div>
+                                        <div class="pin" onclick="selectPin(this)"><span class="pin-dot"></span><span class="pin-name">PB0</span><span class="pin-label">ADC1_CH8</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-divider"></div>
+
+                <!-- 右面板：校验面板 -->
+                <div class="panel-right">
+                    <div class="panel-header">电气校验</div>
+
+                    <!-- 校验摘要徽章 -->
+                    <div class="validation-summary">
+                        <span class="summary-badge pass">✓ 12 pass</span>
+                        <span class="summary-badge warn">⚠ 2 warnings</span>
+                        <span class="summary-badge fail">✗ 1 error</span>
+                    </div>
+
+                    <div class="validation-section">
+                        <div class="validation-title">⚡ 引脚校验</div>
+                        <div class="validation-item pass"><span class="icon">✅</span> IO灌电流正常 (≤20mA)</div>
+                        <div class="validation-item pass"><span class="icon">✅</span> IO拉电流正常 (≤20mA)</div>
+                        <div class="validation-item pass"><span class="icon">✅</span> 端口总电流正常 (≤100mA)</div>
+                        <div class="validation-item pass"><span class="icon">✅</span> 电平匹配 (3.3V)</div>
+                        <div class="validation-item warn"><span class="icon">⚠️</span> PA8 电流偏高 (18mA)</div>
+                    </div>
+
+                    <div class="validation-section">
+                        <div class="validation-title">📊 资源占用</div>
+                        <div class="resource-bar">
+                            <span class="label">UART</span>
+                            <div class="bar-wrap"><div class="bar-fill green" style="width: 66%;"></div></div>
+                            <span class="value">2/3</span>
+                        </div>
+                        <div class="resource-bar">
+                            <span class="label">SPI</span>
+                            <div class="bar-wrap"><div class="bar-fill green" style="width: 0%;"></div></div>
+                            <span class="value">0/2</span>
+                        </div>
+                        <div class="resource-bar">
+                            <span class="label">I2C</span>
+                            <div class="bar-wrap"><div class="bar-fill orange" style="width: 50%;"></div></div>
+                            <span class="value">1/2</span>
+                        </div>
+                        <div class="resource-bar">
+                            <span class="label">ADC</span>
+                            <div class="bar-wrap"><div class="bar-fill green" style="width: 6%;"></div></div>
+                            <span class="value">1/16</span>
+                        </div>
+                        <div class="resource-bar">
+                            <span class="label">PWM</span>
+                            <div class="bar-wrap"><div class="bar-fill green" style="width: 0%;"></div></div>
+                            <span class="value">0/8</span>
+                        </div>
+                        <div class="resource-bar">
+                            <span class="label">Flash</span>
+                            <div class="bar-wrap"><div class="bar-fill green" style="width: 12%;"></div></div>
+                            <span class="value">8/64KB</span>
+                        </div>
+                        <div class="resource-bar">
+                            <span class="label">RAM</span>
+                            <div class="bar-wrap"><div class="bar-fill green" style="width: 15%;"></div></div>
+                            <span class="value">3/20KB</span>
+                        </div>
+                    </div>
+
+                    <div class="panel-actions" style="padding: var(--space-4) var(--space-5);">
+                        <button class="btn btn-ghost btn-md" style="flex:1;">查看手册</button>
+                        <button class="btn btn-primary btn-md" style="flex:1;">添加到项目</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <button class="icon-btn theme-toggle" data-tooltip="切换主题" onclick="toggleTheme()"><span id="themeIcon">🌙</span></button>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Auto-Assign Pin Modal -->
+    <div class="modal-overlay" id="autoAssignModal" style="display:none">
+      <div class="modal modal-sm">
+        <div class="modal-header">
+          <h3 class="modal-title">自动分配引脚</h3>
+          <button class="modal-close" onclick="closeModal('autoAssignModal')">✕</button>
+        </div>
+        <div class="modal-body">
+          <p style="color:var(--text-secondary)">系统将根据电气规则自动分配引脚，已有分配将被覆盖。确定继续？</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost btn-md" onclick="closeModal('autoAssignModal')">取消</button>
+          <button class="btn btn-primary btn-md" onclick="closeModal('autoAssignModal');showToast('success','引脚自动分配完成')">确认分配</button>
+        </div>
+      </div>
+    </div>
+    <script>
+        function toggleTheme() {
+            const h = document.documentElement;
+            const t = h.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            h.setAttribute('data-theme', t);
+            document.getElementById('themeIcon').textContent = t === 'dark' ? '☀️' : '🌙';
+        }
+
+        // 侧边栏/面板切换
+        document.querySelector('.hamburger-btn')?.addEventListener('click', () => {
+            document.body.classList.toggle('sidebar-open');
+        });
+        document.querySelector('.right-toggle-btn')?.addEventListener('click', () => {
+            document.body.classList.toggle('right-open');
+        });
+
+        // 缩放控制
+        let currentZoom = 100;
+        const mcuChip = document.getElementById('mcuChip');
+        const zoomLabel = document.getElementById('zoomLevel');
+
+        function zoomIn() {
+            if (currentZoom < 200) { currentZoom += 10; applyZoom(); }
+        }
+        function zoomOut() {
+            if (currentZoom > 50) { currentZoom -= 10; applyZoom(); }
+        }
+        function zoomReset() {
+            currentZoom = 100; applyZoom();
+        }
+        function applyZoom() {
+            mcuChip.style.transform = `scale(${currentZoom / 100})`;
+            zoomLabel.textContent = currentZoom + '%';
+        }
+
+        // 引脚选中切换
+        function selectPin(el) {
+            document.querySelectorAll('.pin.selected').forEach(p => p.classList.remove('selected'));
+            el.classList.add('selected');
+        }
+
+        // 画布滚轮缩放
+        document.getElementById('canvasArea')?.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            if (e.deltaY < 0) zoomIn(); else zoomOut();
+        }, { passive: false });
+
+        // ========== Modal 函数 ==========
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            if (modal) {
+                modal.style.display = 'flex';
+                // 点击遮罩层关闭
+                modal.addEventListener('click', function handler(e) {
+                    if (e.target === modal) {
+                        closeModal(id);
+                        modal.removeEventListener('click', handler);
+                    }
+                });
+            }
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            if (modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // ESC键关闭模态框
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay[style*="flex"]').forEach(m => {
+                    m.style.display = 'none';
+                });
+            }
+        });
+
+        // ========== Toast 通知函数 ==========
+        function showToast(type, message, duration = 3000) {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+
+            const icons = {
+                success: '✅',
+                error: '❌',
+                warning: '⚠️',
+                info: 'ℹ️'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <span class="toast-icon">${icons[type] || icons.info}</span>
+                <span class="toast-message">${message}</span>
+                <button class="toast-close" onclick="this.parentElement.remove()">✕</button>
+            `;
+
+            container.appendChild(toast);
+
+            // 自动消失
+            setTimeout(() => {
+                toast.style.animation = 'toastSlideOut 0.3s ease-in forwards';
+                setTimeout(() => toast.remove(), 300);
+            }, duration);
+        }
+    </script>
+</body>
+</html>

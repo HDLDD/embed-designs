@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>嵌入式开发平台 — 设计稿导航</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-hover: #253248;
+            --text: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border: #334155;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --green: #10b981;
+            --orange: #f59e0b;
+            --purple: #8b5cf6;
+            --radius: 14px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ═══════════════════════════════════════
+           BACKGROUND DECORATIVE ELEMENTS
+        ═══════════════════════════════════════ */
+
+        /* Circuit board pattern overlay */
+        .bg-circuit {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.035;
+            background-image:
+                linear-gradient(rgba(59, 130, 246, 0.5) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59, 130, 246, 0.5) 1px, transparent 1px),
+                linear-gradient(rgba(139, 92, 246, 0.3) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(139, 92, 246, 0.3) 1px, transparent 1px);
+            background-size:
+                60px 60px,
+                60px 60px,
+                20px 20px,
+                20px 20px;
+        }
+
+        /* Gradient orbs */
+        .bg-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            pointer-events: none;
+            z-index: 0;
+            animation: orbFloat 20s ease-in-out infinite alternate;
+        }
+        .bg-orb--1 {
+            width: 600px; height: 600px;
+            top: -200px; left: -200px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.12) 0%, transparent 70%);
+            animation-delay: 0s;
+        }
+        .bg-orb--2 {
+            width: 500px; height: 500px;
+            bottom: -150px; right: -150px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.1) 0%, transparent 70%);
+            animation-delay: -7s;
+        }
+        .bg-orb--3 {
+            width: 400px; height: 400px;
+            top: 40%; left: 60%;
+            background: radial-gradient(circle, rgba(6, 182, 212, 0.08) 0%, transparent 70%);
+            animation-delay: -14s;
+        }
+
+        @keyframes orbFloat {
+            0% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -40px) scale(1.05); }
+            66% { transform: translate(-20px, 30px) scale(0.95); }
+            100% { transform: translate(15px, -15px) scale(1.02); }
+        }
+
+        /* Floating particles */
+        .bg-particles {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .particle {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            border-radius: 50%;
+            background: rgba(59, 130, 246, 0.3);
+            animation: particleRise linear infinite;
+        }
+        .particle:nth-child(1)  { left: 8%;  animation-duration: 18s; animation-delay: 0s;   width: 2px; height: 2px; background: rgba(59, 130, 246, 0.25); }
+        .particle:nth-child(2)  { left: 15%; animation-duration: 22s; animation-delay: -3s;  width: 3px; height: 3px; background: rgba(139, 92, 246, 0.3); }
+        .particle:nth-child(3)  { left: 25%; animation-duration: 16s; animation-delay: -6s;  width: 2px; height: 2px; background: rgba(6, 182, 212, 0.25); }
+        .particle:nth-child(4)  { left: 35%; animation-duration: 24s; animation-delay: -2s;  width: 4px; height: 4px; background: rgba(59, 130, 246, 0.15); }
+        .particle:nth-child(5)  { left: 45%; animation-duration: 20s; animation-delay: -8s;  width: 2px; height: 2px; background: rgba(236, 72, 153, 0.2); }
+        .particle:nth-child(6)  { left: 55%; animation-duration: 17s; animation-delay: -4s;  width: 3px; height: 3px; background: rgba(139, 92, 246, 0.25); }
+        .particle:nth-child(7)  { left: 65%; animation-duration: 21s; animation-delay: -10s; width: 2px; height: 2px; background: rgba(59, 130, 246, 0.2); }
+        .particle:nth-child(8)  { left: 75%; animation-duration: 19s; animation-delay: -5s;  width: 3px; height: 3px; background: rgba(16, 185, 129, 0.25); }
+        .particle:nth-child(9)  { left: 85%; animation-duration: 23s; animation-delay: -7s;  width: 2px; height: 2px; background: rgba(234, 179, 8, 0.2); }
+        .particle:nth-child(10) { left: 92%; animation-duration: 15s; animation-delay: -1s;  width: 4px; height: 4px; background: rgba(6, 182, 212, 0.15); }
+        .particle:nth-child(11) { left: 20%; animation-duration: 25s; animation-delay: -9s;  width: 2px; height: 2px; background: rgba(139, 92, 246, 0.2); }
+        .particle:nth-child(12) { left: 70%; animation-duration: 18s; animation-delay: -12s; width: 3px; height: 3px; background: rgba(59, 130, 246, 0.2); }
+
+        @keyframes particleRise {
+            0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+            10%  { opacity: 1; }
+            90%  { opacity: 1; }
+            100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+        }
+
+        /* ═══════════════════════════════════════
+           HERO SECTION
+        ═══════════════════════════════════════ */
+        .hero {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 80px 20px 50px;
+            overflow: hidden;
+        }
+
+        /* Floating chip/MCU decorative icons */
+        .hero-chip {
+            position: absolute;
+            font-size: 28px;
+            opacity: 0.08;
+            animation: chipFloat 12s ease-in-out infinite;
+            pointer-events: none;
+            user-select: none;
+        }
+        .hero-chip:nth-child(1) { top: 18%; left: 8%;  animation-delay: 0s;   animation-duration: 14s; font-size: 30px; }
+        .hero-chip:nth-child(2) { top: 30%; right: 10%; animation-delay: -2s;  animation-duration: 11s; font-size: 24px; }
+        .hero-chip:nth-child(3) { top: 60%; left: 12%;  animation-delay: -5s;  animation-duration: 16s; font-size: 22px; }
+        .hero-chip:nth-child(4) { top: 15%; right: 20%; animation-delay: -8s;  animation-duration: 13s; font-size: 26px; }
+        .hero-chip:nth-child(5) { top: 55%; right: 8%;  animation-delay: -3s;  animation-duration: 15s; font-size: 20px; }
+        .hero-chip:nth-child(6) { top: 70%; left: 25%;  animation-delay: -6s;  animation-duration: 12s; font-size: 28px; }
+        .hero-chip:nth-child(7) { top: 40%; left: 3%;   animation-delay: -10s; animation-duration: 18s; font-size: 18px; }
+        .hero-chip:nth-child(8) { top: 25%; right: 3%;  animation-delay: -4s;  animation-duration: 10s; font-size: 32px; }
+
+        @keyframes chipFloat {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            25%      { transform: translateY(-15px) rotate(5deg); }
+            50%      { transform: translateY(-8px) rotate(-3deg); }
+            75%      { transform: translateY(-20px) rotate(4deg); }
+        }
+
+        /* Animated gradient background for hero */
+        .hero-bg {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: -1;
+            background:
+                radial-gradient(ellipse 60% 50% at 50% 50%, rgba(59, 130, 246, 0.06) 0%, transparent 100%),
+                radial-gradient(ellipse 40% 40% at 30% 60%, rgba(139, 92, 246, 0.04) 0%, transparent 100%);
+            animation: heroBgPulse 8s ease-in-out infinite alternate;
+        }
+        @keyframes heroBgPulse {
+            0%   { opacity: 0.7; transform: scale(1); }
+            100% { opacity: 1;   transform: scale(1.05); }
+        }
+
+        .hero .logo {
+            width: 72px;
+            height: 72px;
+            background: linear-gradient(135deg, var(--accent), var(--purple));
+            border-radius: 18px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            margin-bottom: 28px;
+            box-shadow:
+                0 8px 32px rgba(59, 130, 246, 0.3),
+                0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+            animation: logoPulse 4s ease-in-out infinite alternate;
+        }
+        @keyframes logoPulse {
+            0%   { box-shadow: 0 8px 32px rgba(59, 130, 246, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.05) inset; }
+            100% { box-shadow: 0 12px 48px rgba(139, 92, 246, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08) inset; }
+        }
+
+        .hero h1 {
+            font-size: clamp(28px, 5vw, 44px);
+            font-weight: 800;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #60a5fa 0%, #818cf8 40%, #a78bfa 70%, #c084fc 100%);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientShift 6s ease-in-out infinite alternate;
+        }
+        @keyframes gradientShift {
+            0%   { background-position: 0% center; }
+            100% { background-position: 100% center; }
+        }
+
+        .hero .subtitle {
+            font-size: clamp(15px, 2vw, 19px);
+            color: var(--text-secondary);
+            font-weight: 400;
+            letter-spacing: 0.3px;
+        }
+        .hero .subtitle span {
+            color: rgba(148, 163, 184, 0.6);
+            margin: 0 6px;
+        }
+
+        /* ═══════════════════════════════════════
+           CARD GRID
+        ═══════════════════════════════════════ */
+        .grid {
+            position: relative;
+            z-index: 1;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 0 24px 60px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+        @media (max-width: 900px) {
+            .grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 600px) {
+            .grid { grid-template-columns: 1fr; gap: 16px; padding: 0 16px 40px; }
+        }
+
+        /* ═══════════════════════════════════════
+           CARD STYLES
+        ═══════════════════════════════════════ */
+        .card {
+            position: relative;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px;
+            text-decoration: none;
+            color: var(--text);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-height: 160px;
+            cursor: pointer;
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: var(--radius);
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(139, 92, 246, 0.05) 100%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+        .card:hover {
+            border-color: var(--accent);
+            transform: translateY(-6px) scale(1.01);
+            box-shadow:
+                0 16px 48px rgba(59, 130, 246, 0.12),
+                0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        .card:hover::before { opacity: 1; }
+        .card:active {
+            transform: translateY(-2px) scale(0.985);
+            transition: transform 0.1s ease;
+        }
+
+        /* Step number indicator */
+        .card-step {
+            position: absolute;
+            top: -1px;
+            right: 20px;
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent), var(--purple));
+            border-radius: 0 0 8px 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+            letter-spacing: 0.5px;
+        }
+
+        /* Priority badge */
+        .card-priority {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            z-index: 2;
+        }
+        .priority-p0 { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+        .priority-p1 { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+        .priority-p2 { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+        .priority-core { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+
+        /* Card icon */
+        .card-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            margin-bottom: 18px;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover .card-icon {
+            transform: scale(1.08);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        .card-title {
+            font-size: 17px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: -0.2px;
+        }
+        .card-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            flex: 1;
+        }
+
+        .card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(51, 65, 85, 0.5);
+        }
+        .card-route {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--accent);
+            background: rgba(59, 130, 246, 0.08);
+            padding: 3px 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(59, 130, 246, 0.12);
+        }
+
+        /* Featured card (design system) — spans full width */
+        .card.featured {
+            grid-column: 1 / -1;
+            flex-direction: row;
+            align-items: center;
+            gap: 28px;
+            padding: 32px 36px;
+            min-height: 140px;
+        }
+        .card.featured .card-icon {
+            width: 68px;
+            height: 68px;
+            font-size: 34px;
+            margin-bottom: 0;
+            flex-shrink: 0;
+        }
+        .card.featured .card-content { flex: 1; }
+        .card.featured .card-title { font-size: 20px; }
+        .card.featured .card-desc { font-size: 14px; }
+        .card.featured .card-step {
+            width: 36px; height: 36px;
+            font-size: 14px;
+        }
+
+        /* Icon background colors */
+        .bg-blue   { background: rgba(59, 130, 246, 0.15); }
+        .bg-green  { background: rgba(16, 185, 129, 0.15); }
+        .bg-orange { background: rgba(245, 158, 11, 0.15); }
+        .bg-purple { background: rgba(139, 92, 246, 0.15); }
+        .bg-cyan   { background: rgba(6, 182, 212, 0.15); }
+        .bg-red    { background: rgba(239, 68, 68, 0.15); }
+        .bg-pink   { background: rgba(236, 72, 153, 0.15); }
+        .bg-yellow { background: rgba(234, 179, 8, 0.15); }
+
+        /* ═══════════════════════════════════════
+           FOOTER
+        ═══════════════════════════════════════ */
+        .footer {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 48px 20px 40px;
+            border-top: 1px solid rgba(51, 65, 85, 0.4);
+        }
+        .footer-version {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+        }
+        .footer-badges {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .footer-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid rgba(51, 65, 85, 0.5);
+            background: rgba(30, 41, 59, 0.6);
+            color: var(--text-secondary);
+            transition: all 0.2s ease;
+        }
+        .footer-badge:hover {
+            border-color: var(--accent);
+            color: var(--text);
+            background: rgba(59, 130, 246, 0.08);
+        }
+        .footer-badge .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+        .dot-nuxt    { background: #00dc82; }
+        .dot-fastapi { background: #009688; }
+        .dot-tailwind { background: #38bdf8; }
+        .footer-made {
+            font-size: 13px;
+            color: rgba(148, 163, 184, 0.5);
+            margin-top: 4px;
+        }
+        .footer-made .heart {
+            color: #f87171;
+            display: inline-block;
+            animation: heartbeat 1.5s ease-in-out infinite;
+        }
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+
+        /* ═══════════════════════════════════════
+           RESPONSIVE ADJUSTMENTS
+        ═══════════════════════════════════════ */
+        @media (max-width: 900px) {
+            .hero { padding: 60px 20px 40px; }
+            .hero h1 { font-size: 32px; }
+            .hero-chip { font-size: 20px; }
+            .card.featured { flex-direction: column; text-align: center; gap: 16px; }
+            .card.featured .card-footer { justify-content: center; }
+        }
+        @media (max-width: 600px) {
+            .hero { padding: 50px 16px 32px; }
+            .hero .logo { width: 56px; height: 56px; font-size: 28px; border-radius: 14px; margin-bottom: 20px; }
+            .hero h1 { font-size: 26px; }
+            .hero .subtitle { font-size: 14px; }
+            .hero-chip:nth-child(4),
+            .hero-chip:nth-child(5),
+            .hero-chip:nth-child(6),
+            .hero-chip:nth-child(7),
+            .hero-chip:nth-child(8) { display: none; }
+            .card { padding: 24px; min-height: 150px; }
+            .footer-badges { gap: 8px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background decorative elements -->
+    <div class="bg-circuit"></div>
+    <div class="bg-orb bg-orb--1"></div>
+    <div class="bg-orb bg-orb--2"></div>
+    <div class="bg-orb bg-orb--3"></div>
+    <div class="bg-particles">
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-bg"></div>
+        <!-- Floating chip/MCU decorative icons -->
+        <span class="hero-chip">&#x1F4BB;</span>
+        <span class="hero-chip">&#x1F50C;</span>
+        <span class="hero-chip">&#x2699;&#xFE0F;</span>
+        <span class="hero-chip">&#x1F4A0;</span>
+        <span class="hero-chip">&#x1F527;</span>
+        <span class="hero-chip">&#x1F4E6;</span>
+        <span class="hero-chip">&#x26A1;</span>
+        <span class="hero-chip">&#x1F3D7;&#xFE0F;</span>
+
+        <div class="logo">&#x26A1;</div>
+        <h1>嵌入式全流程开发平台</h1>
+        <p class="subtitle">设计稿导航 <span>&middot;</span> 8 个核心页面 <span>&middot;</span> 深色 / 浅色模式</p>
+    </section>
+
+    <!-- Card Grid -->
+    <div class="grid">
+
+        <!-- 0 — 设计系统 (featured, spans full width) -->
+        <a href="design-system.html" class="card featured">
+            <span class="card-step">0</span>
+            <div class="card-icon bg-blue">&#x1F3A8;</div>
+            <div class="card-content">
+                <div class="card-title">设计系统 Design System</div>
+                <div class="card-desc">颜色、字体、间距、圆角、阴影、按钮、标签、表单等完整的 Design Tokens 和组件规范，所有页面的样式基础。</div>
+            </div>
+            <span class="card-priority priority-core">BASE</span>
+            <div class="card-footer">
+                <span class="card-route">/design-system</span>
+            </div>
+        </a>
+
+        <!-- 1 — 项目列表 -->
+        <a href="projects.html" class="card">
+            <span class="card-step">1</span>
+            <span class="card-priority priority-p0">P0</span>
+            <div class="card-icon bg-green">&#x1F4C1;</div>
+            <div class="card-title">项目列表</div>
+            <div class="card-desc">管理所有嵌入式开发项目，支持按 MCU 类型筛选、搜索、新建项目。</div>
+            <div class="card-footer">
+                <span class="card-route">/projects</span>
+            </div>
+        </a>
+
+        <!-- 2 — 需求录入 -->
+        <a href="requirement.html" class="card">
+            <span class="card-step">2</span>
+            <span class="card-priority priority-p0">P0</span>
+            <div class="card-icon bg-orange">&#x1F4DD;</div>
+            <div class="card-title">需求录入</div>
+            <div class="card-desc">填写项目需求：MCU 类型、功能列表、成本预算，AI 自动生成推荐方案。</div>
+            <div class="card-footer">
+                <span class="card-route">/requirement</span>
+            </div>
+        </a>
+
+        <!-- 3 — 器件选型 -->
+        <a href="selection.html" class="card">
+            <span class="card-step">3</span>
+            <span class="card-priority priority-p0">P0</span>
+            <div class="card-icon bg-cyan">&#x1F527;</div>
+            <div class="card-title">器件选型工作台</div>
+            <div class="card-desc">三栏工作台：器件库浏览 → MCU 引脚图预览 → 电气校验面板，实时检测冲突。</div>
+            <div class="card-footer">
+                <span class="card-route">/selection</span>
+            </div>
+        </a>
+
+        <!-- 4 — 引脚分配 -->
+        <a href="pinout.html" class="card">
+            <span class="card-step">4</span>
+            <span class="card-priority priority-p0">P0</span>
+            <div class="card-icon bg-purple">&#x1F50C;</div>
+            <div class="card-title">引脚分配编辑器</div>
+            <div class="card-desc">可视化拖拽分配 MCU 引脚，SVG 芯片图 + 外设列表 + 连接详情，冲突即时警告。</div>
+            <div class="card-footer">
+                <span class="card-route">/pinout</span>
+            </div>
+        </a>
+
+        <!-- 5 — 原理图 -->
+        <a href="schematic.html" class="card">
+            <span class="card-step">5</span>
+            <span class="card-priority priority-p0">P0</span>
+            <div class="card-icon bg-red">&#x1F4D0;</div>
+            <div class="card-title">原理图预览</div>
+            <div class="card-desc">自动生成电路原理图，SVG 渲染，元件库 + BOM 物料清单，一键导出 Proteus 格式。</div>
+            <div class="card-footer">
+                <span class="card-route">/schematic</span>
+            </div>
+        </a>
+
+        <!-- 6 — 代码编辑器 -->
+        <a href="code-editor.html" class="card">
+            <span class="card-step">6</span>
+            <span class="card-priority priority-p1">P1</span>
+            <div class="card-icon bg-pink">&#x1F4BB;</div>
+            <div class="card-title">代码编辑器</div>
+            <div class="card-desc">在线编辑生成的 C 代码，文件树 + 语法高亮 + 溯源注释 + 编译输出，一键导出固件。</div>
+            <div class="card-footer">
+                <span class="card-route">/code-editor</span>
+            </div>
+        </a>
+
+        <!-- 7 — 逆向重构 -->
+        <a href="reverse.html" class="card">
+            <span class="card-step">7</span>
+            <span class="card-priority priority-p2">P2</span>
+            <div class="card-icon bg-yellow">&#x1F504;</div>
+            <div class="card-title">逆向重构</div>
+            <div class="card-desc">上传已有 Proteus 工程文件，AI 解析识别器件和连接，生成分析报告并导入新项目。</div>
+            <div class="card-footer">
+                <span class="card-route">/reverse</span>
+            </div>
+        </a>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-version">Design v2.0 &mdash; 2026-07-14</div>
+        <div class="footer-badges">
+            <span class="footer-badge"><span class="dot dot-nuxt"></span> Nuxt 3</span>
+            <span class="footer-badge"><span class="dot dot-fastapi"></span> FastAPI</span>
+            <span class="footer-badge"><span class="dot dot-tailwind"></span> TailwindCSS</span>
+        </div>
+        <div class="footer-made">Made with <span class="heart">&hearts;</span> by the Embedded Platform Team</div>
+    </footer>
+
+</body>
+</html>

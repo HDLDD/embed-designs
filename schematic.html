@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>原理图预览 — 嵌入式开发平台</title>
+    <style>
+        :root {
+            --bg-primary: #ffffff; --bg-secondary: #f8fafc; --bg-tertiary: #f1f5f9; --bg-elevated: #ffffff;
+            --text-primary: #0f172a; --text-secondary: #475569; --text-tertiary: #94a3b8; --text-inverse: #ffffff;
+            --border-default: #e2e8f0; --border-strong: #cbd5e1; --border-focus: #3b82f6;
+            --accent-blue: #3b82f6; --accent-blue-hover: #2563eb; --accent-blue-light: #eff6ff;
+            --accent-green: #10b981; --accent-green-light: #ecfdf5;
+            --accent-orange: #f59e0b; --accent-orange-light: #fffbeb;
+            --accent-red: #ef4444; --accent-red-light: #fef2f2;
+            --accent-purple: #8b5cf6; --accent-purple-light: #f5f3ff;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05); --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 25px -5px rgba(0,0,0,0.1);
+            --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px;
+            --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px;
+            --font-mono: 'JetBrains Mono', 'Fira Code', monospace; --font-sans: 'Inter', -apple-system, sans-serif;
+            --transition-fast: 150ms ease; --sidebar-width: 240px; --header-height: 56px;
+            --wire-power: #ef4444; --wire-ground: #3b82f6; --wire-signal: #22c55e;
+        }
+        [data-theme="dark"] {
+            --bg-primary: #0f172a; --bg-secondary: #1e293b; --bg-tertiary: #334155; --bg-elevated: #1e293b;
+            --text-primary: #f1f5f9; --text-secondary: #94a3b8; --text-tertiary: #64748b; --text-inverse: #0f172a;
+            --border-default: #334155; --border-strong: #475569; --border-focus: #60a5fa;
+            --accent-blue-light: #1e3a5f; --accent-green-light: #064e3b; --accent-orange-light: #78350f; --accent-red-light: #7f1d1d; --accent-purple-light: #4c1d95;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: var(--font-sans); background: var(--bg-secondary); color: var(--text-primary); }
+
+        /* ===== App Layout ===== */
+        .app-layout { display: flex; min-height: 100vh; }
+        .sidebar { width: var(--sidebar-width); background: var(--bg-primary); border-right: 1px solid var(--border-default); position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; display: flex; flex-direction: column; }
+        .sidebar-logo { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border-default); display: flex; align-items: center; gap: var(--space-3); }
+        .sidebar-logo .logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple)); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; }
+        .sidebar-logo .logo-text { font-size: 15px; font-weight: 600; }
+        .sidebar-nav { flex: 1; padding: var(--space-4) var(--space-3); overflow-y: auto; }
+        .nav-section { margin-bottom: var(--space-6); }
+        .nav-section-title { font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; padding: 0 var(--space-3); margin-bottom: var(--space-2); letter-spacing: 0.5px; }
+        .nav-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); color: var(--text-secondary); text-decoration: none; font-size: 14px; transition: all var(--transition-fast); }
+        .nav-item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .nav-item.active { background: var(--accent-blue-light); color: var(--accent-blue); font-weight: 500; }
+        .nav-item .icon { width: 20px; text-align: center; font-size: 16px; }
+        .sidebar-footer { padding: var(--space-4); border-top: 1px solid var(--border-default); }
+        .user-info { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
+        .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue)); display: flex; align-items: center; justify-content: center; color: white; font-size: 14px; font-weight: 600; }
+        .user-name { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+        .user-plan { font-size: 12px; color: var(--text-tertiary); }
+
+        /* ===== Main Content ===== */
+        .main-content { flex: 1; margin-left: var(--sidebar-width); display: flex; flex-direction: column; }
+        .top-bar { height: var(--header-height); background: var(--bg-primary); border-bottom: 1px solid var(--border-default); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-6); position: sticky; top: 0; z-index: 50; }
+        .breadcrumb { display: flex; align-items: center; gap: var(--space-2); font-size: 14px; color: var(--text-secondary); }
+        .breadcrumb a { color: var(--text-secondary); text-decoration: none; }
+        .breadcrumb a:hover { color: var(--accent-blue); }
+        .breadcrumb .current { color: var(--text-primary); font-weight: 500; }
+        .top-bar-right { display: flex; align-items: center; gap: var(--space-3); }
+        .icon-btn { width: 36px; height: 36px; border-radius: var(--radius-md); border: none; background: transparent; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: all var(--transition-fast); }
+        .icon-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .btn { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); font-size: 14px; font-weight: 500; border: none; border-radius: 20px; cursor: pointer; transition: all var(--transition-fast); }
+        .btn-md { padding: var(--space-2) var(--space-4); font-size: 14px; }
+        .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: var(--text-inverse); }
+        .btn-primary:hover { background: linear-gradient(135deg, #5558e6, #7c4ddf); box-shadow: 0 2px 8px rgba(59,130,246,0.3); }
+        .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-default); }
+        .btn-secondary:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+        .btn-ghost { background: transparent; color: var(--text-secondary); border: 1px solid var(--border-default); }
+        .btn-ghost:hover { border-color: var(--accent-blue); color: var(--accent-blue); background: var(--accent-blue-light); }
+        .btn-success { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+        .btn-success:hover { box-shadow: 0 2px 8px rgba(16,185,129,0.3); transform: translateY(-1px); }
+
+        /* Tooltip */
+        [data-tooltip] { position: relative; }
+        [data-tooltip]::after {
+            content: attr(data-tooltip); position: absolute; bottom: calc(100% + 8px); left: 50%;
+            transform: translateX(-50%); padding: 4px 8px; background: var(--bg-primary);
+            border: 1px solid var(--border-default); border-radius: var(--radius-sm);
+            font-size: 11px; color: var(--text-primary); white-space: nowrap;
+            pointer-events: none; opacity: 0; transition: opacity 0.2s ease;
+            box-shadow: var(--shadow-md); z-index: 1000;
+        }
+        [data-tooltip]:hover::after { opacity: 1; }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed; top: var(--space-6); right: var(--space-6);
+            display: flex; flex-direction: column; gap: var(--space-3);
+            z-index: 10000; pointer-events: none;
+        }
+        .toast {
+            display: flex; align-items: center; gap: var(--space-3);
+            padding: var(--space-3) var(--space-4); background: var(--bg-primary);
+            border: 1px solid var(--border-default); border-radius: 16px;
+            box-shadow: var(--shadow-lg); animation: toastIn 0.3s ease;
+            pointer-events: auto; min-width: 280px;
+        }
+        .toast.success { border-left: 4px solid var(--accent-green); }
+        .toast.error { border-left: 4px solid var(--accent-red); }
+        .toast.info { border-left: 4px solid var(--accent-blue); }
+        .toast-icon { font-size: 18px; }
+        .toast-content { flex: 1; }
+        .toast-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+        .toast-message { font-size: 12px; color: var(--text-secondary); }
+        .toast-close { background: none; border: none; color: var(--text-tertiary); cursor: pointer; font-size: 14px; padding: 4px; }
+        .toast-close:hover { color: var(--text-primary); }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes toastOut {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(20px); }
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 9000; animation: fadeIn 0.2s ease;
+        }
+        .modal {
+            background: var(--bg-primary); border-radius: 24px;
+            box-shadow: var(--shadow-lg); width: 100%; max-width: 480px;
+            animation: slideUp 0.3s ease;
+        }
+        .modal-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border-default);
+        }
+        .modal-title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+        .modal-close {
+            width: 32px; height: 32px; border-radius: 50%;
+            border: none; background: transparent; color: var(--text-tertiary);
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            font-size: 16px; transition: all var(--transition-fast);
+        }
+        .modal-close:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .modal-body { padding: var(--space-5); }
+        .tag { display: inline-flex; align-items: center; padding: 2px var(--space-2); font-size: 12px; font-weight: 500; border-radius: var(--radius-sm); }
+        .tag-green { background: var(--accent-green-light); color: var(--accent-green); }
+        .tag-blue { background: var(--accent-blue-light); color: var(--accent-blue); }
+        .tag-orange { background: var(--accent-orange-light); color: var(--accent-orange); }
+
+        /* ===== Workspace ===== */
+        .workspace { display: flex; flex: 1; height: calc(100vh - var(--header-height)); }
+
+        /* ===== Panel Dividers (gradient) ===== */
+        .panel-divider-left {
+            width: 3px; flex-shrink: 0;
+            background: linear-gradient(180deg, var(--accent-blue), var(--accent-purple), var(--accent-blue));
+            opacity: 0.15; transition: opacity 0.2s ease;
+        }
+        .panel-divider-left:hover { opacity: 0.4; }
+        .panel-divider-right {
+            width: 3px; flex-shrink: 0;
+            background: linear-gradient(180deg, var(--accent-green), var(--accent-orange), var(--accent-green));
+            opacity: 0.15; transition: opacity 0.2s ease;
+        }
+        .panel-divider-right:hover { opacity: 0.4; }
+
+        /* ===== Panel Headers ===== */
+        .panel-header {
+            padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border-default);
+            font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;
+            display: flex; align-items: center; justify-content: space-between;
+            color: var(--text-tertiary); background: var(--bg-secondary);
+        }
+        .panel-header-left { display: flex; align-items: center; gap: var(--space-2); }
+        .panel-header-icon { font-size: 14px; }
+
+        /* ===== Left Panel: Component Library ===== */
+        .panel-left { width: 260px; background: var(--bg-primary); display: flex; flex-direction: column; flex-shrink: 0; }
+        .panel-search { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-default); }
+        .input { width: 100%; padding: var(--space-2) var(--space-3); font-size: 13px; background: var(--bg-secondary); border: 1px solid var(--border-default); border-radius: 12px; color: var(--text-primary); transition: all var(--transition-fast); }
+        .input:focus { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); background: var(--bg-primary); }
+        .input::placeholder { color: var(--text-tertiary); }
+
+        .component-list { flex: 1; overflow-y: auto; padding: var(--space-2); }
+        .component-list::-webkit-scrollbar { width: 4px; }
+        .component-list::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 4px; }
+
+        /* Collapsible Category */
+        .component-category { margin-bottom: var(--space-2); }
+        .category-header {
+            display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3);
+            font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+            color: var(--text-tertiary); cursor: pointer; border-radius: var(--radius-sm);
+            transition: all var(--transition-fast); user-select: none;
+        }
+        .category-header:hover { background: var(--bg-tertiary); color: var(--text-secondary); }
+        .category-chevron { font-size: 10px; transition: transform 0.2s ease; display: inline-block; }
+        .category-header.collapsed .category-chevron { transform: rotate(-90deg); }
+        .category-items { overflow: hidden; transition: max-height 0.3s ease; }
+        .category-items.hidden { max-height: 0 !important; overflow: hidden; }
+
+        .component-item {
+            display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3);
+            border-radius: var(--radius-md); cursor: grab; transition: all 0.2s ease, transform 0.15s ease;
+            border: 1px solid transparent; margin-bottom: 2px;
+        }
+        .component-item:hover { background: var(--bg-tertiary); border-color: var(--border-default); transform: translateX(4px); cursor: grab; }
+        .component-item:active { cursor: grabbing; transform: scale(0.97); }
+        .component-item.selected { background: var(--accent-blue-light); border-color: var(--accent-blue); }
+        .component-icon {
+            width: 36px; height: 36px; border-radius: var(--radius-sm);
+            display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+        }
+        .component-info { flex: 1; min-width: 0; }
+        .component-name { font-size: 13px; font-weight: 500; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .component-footprint {
+            display: inline-block; font-size: 10px; font-family: var(--font-mono); font-weight: 600;
+            padding: 1px 5px; border-radius: 3px; background: var(--bg-tertiary); color: var(--text-tertiary);
+            margin-top: 2px;
+        }
+
+        /* ===== Center Panel: Schematic Canvas ===== */
+        .panel-center { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+        .canvas-toolbar {
+            padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border-default);
+            display: flex; align-items: center; gap: var(--space-2); background: var(--bg-primary);
+            flex-wrap: wrap;
+        }
+        .toolbar-btn {
+            padding: var(--space-1) var(--space-3); font-size: 12px; border-radius: var(--radius-sm);
+            border: 1px solid var(--border-default); background: var(--bg-primary);
+            color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: var(--space-1);
+            transition: all var(--transition-fast);
+        }
+        .toolbar-btn:hover { border-color: var(--accent-blue); color: var(--accent-blue); background: var(--accent-blue-light); }
+        .toolbar-btn.active { border-color: var(--accent-blue); color: var(--accent-blue); background: var(--accent-blue-light); }
+        .toolbar-divider { width: 1px; height: 20px; background: var(--border-default); flex-shrink: 0; }
+        .toolbar-spacer { flex: 1; }
+        .zoom-display { font-size: 12px; color: var(--text-tertiary); font-family: var(--font-mono); min-width: 50px; text-align: center; }
+
+        .canvas-area { flex: 1; background: var(--bg-primary); position: relative; overflow: hidden; }
+
+        /* Dot grid background */
+        .canvas-area::before {
+            content: ''; position: absolute; inset: 0; pointer-events: none;
+            background-image: radial-gradient(circle, var(--border-default) 0.8px, transparent 0.8px);
+            background-size: 20px 20px; opacity: 0.6;
+        }
+
+        .canvas-container {
+            position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            transition: transform 0.2s ease;
+        }
+
+        /* ===== Schematic SVG ===== */
+        .schematic-svg {
+            width: 800px; height: 560px; background: var(--bg-primary);
+            border: 1px solid var(--border-default); border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+        }
+        [data-theme="dark"] .schematic-svg { background: #111827; }
+
+        /* SVG Component Styles */
+        .sch-component-body {
+            stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+            transition: all 0.2s ease; cursor: pointer;
+        }
+        .sch-component-body:hover { filter: brightness(0.95); stroke-width: 2; }
+        .sch-component-group { cursor: pointer; }
+        .sch-component-group:hover .sch-tooltip { opacity: 1; pointer-events: auto; }
+
+        .sch-text { font-family: var(--font-sans); font-size: 10px; fill: var(--text-primary); }
+        .sch-ref { font-family: var(--font-mono); font-size: 9px; fill: var(--text-secondary); font-weight: 600; }
+        .sch-value { font-family: var(--font-mono); font-size: 9px; fill: var(--accent-blue); font-weight: 600; }
+        .sch-pin-label { font-family: var(--font-mono); font-size: 8px; fill: var(--text-tertiary); }
+        .sch-pin { r: 3; transition: r 0.15s ease; }
+        .sch-pin:hover { r: 5; }
+
+        /* Wire styles */
+        .sch-wire-signal { stroke: var(--wire-signal); stroke-width: 1.5; fill: none; stroke-linecap: round; }
+        .sch-wire-power { stroke: var(--wire-power); stroke-width: 2.5; fill: none; stroke-linecap: round; }
+        .sch-wire-ground { stroke: var(--wire-ground); stroke-width: 2; fill: none; stroke-linecap: round; stroke-dasharray: 6 3; }
+        .sch-wire-dot { fill: var(--accent-blue); }
+
+        /* Tooltip */
+        .sch-tooltip {
+            opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+        }
+
+        /* ===== Right Panel: BOM ===== */
+        .panel-right { width: 300px; background: var(--bg-primary); display: flex; flex-direction: column; flex-shrink: 0; }
+
+        .bom-scroll { flex: 1; overflow-y: auto; padding: 0; }
+        .bom-scroll::-webkit-scrollbar { width: 4px; }
+        .bom-scroll::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 4px; }
+
+        /* BOM Table */
+        .bom-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .bom-table thead th {
+            text-align: left; padding: var(--space-3) var(--space-3);
+            background: linear-gradient(135deg, var(--accent-blue), #6366f1);
+            color: white; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;
+            position: sticky; top: 0; z-index: 1;
+        }
+        .bom-table thead th:first-child { border-radius: 0; }
+        .bom-table thead th:last-child { border-radius: 0; }
+        .bom-table td {
+            padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-default);
+            color: var(--text-primary); font-size: 12px;
+        }
+        .bom-table tbody tr:nth-child(even) td { background: var(--bg-secondary); }
+        .bom-table tbody tr:hover td { background: var(--accent-blue-light); }
+        .bom-table td.cost-col {
+            font-family: var(--font-mono); font-weight: 600; color: var(--accent-orange);
+            background: rgba(245,158,11,0.06);
+        }
+        .bom-table td.qty-col { text-align: center; font-family: var(--font-mono); font-weight: 500; }
+
+        /* BOM Total Row */
+        .bom-total {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: var(--space-4) var(--space-5); margin: var(--space-3) var(--space-3);
+            background: linear-gradient(135deg, var(--accent-green), #059669);
+            border-radius: var(--radius-md); color: white;
+        }
+        .bom-total-label { font-size: 13px; font-weight: 500; opacity: 0.9; }
+        .bom-total-value { font-size: 20px; font-weight: 700; }
+
+        /* Pie Chart Placeholder */
+        .chart-placeholder {
+            margin: var(--space-3); padding: var(--space-4); border: 1px dashed var(--border-default);
+            border-radius: var(--radius-md); text-align: center; background: var(--bg-secondary);
+        }
+        .chart-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-tertiary); margin-bottom: var(--space-3); }
+        .chart-canvas-wrap { position: relative; width: 140px; height: 140px; margin: 0 auto; }
+        .chart-legend { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; margin-top: var(--space-3); }
+        .chart-legend-item { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--text-secondary); }
+        .chart-legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+        /* Export Button */
+        .panel-actions { padding: var(--space-3) var(--space-4) var(--space-4); border-top: 1px solid var(--border-default); display: flex; flex-direction: column; gap: var(--space-2); }
+        .btn-export {
+            display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+            padding: var(--space-3) var(--space-4); font-size: 14px; font-weight: 600;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white; border: none; border-radius: var(--radius-md); cursor: pointer;
+            transition: all var(--transition-fast); box-shadow: 0 2px 8px rgba(59,130,246,0.2);
+        }
+        .btn-export:hover { box-shadow: 0 4px 12px rgba(59,130,246,0.35); transform: translateY(-1px); }
+        .btn-export svg { width: 16px; height: 16px; }
+        .btn-copy-bom { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); font-size: 13px; font-weight: 500; background: var(--bg-tertiary); color: var(--text-secondary); border: 1px solid var(--border-default); border-radius: var(--radius-md); cursor: pointer; transition: all var(--transition-fast); }
+        .btn-copy-bom:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+
+        /* ===== Misc ===== */
+        .theme-toggle {
+            position: fixed; bottom: var(--space-6); right: var(--space-6);
+            width: 48px; height: 48px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            color: white; border: none; cursor: pointer; box-shadow: var(--shadow-lg);
+            display: flex; align-items: center; justify-content: center; font-size: 20px; z-index: 1000;
+            transition: transform 0.2s ease;
+        }
+        .theme-toggle:hover { transform: scale(1.1); }
+
+        .hamburger-btn { display: none; width: 36px; height: 36px; border-radius: var(--radius-md); border: none; background: transparent; color: var(--text-secondary); cursor: pointer; align-items: center; justify-content: center; font-size: 20px; }
+        .hamburger-btn:hover { background: var(--bg-tertiary); }
+        .right-toggle-btn { display: none; width: 36px; height: 36px; border-radius: var(--radius-md); border: none; background: transparent; color: var(--text-secondary); cursor: pointer; align-items: center; justify-content: center; font-size: 18px; }
+        .right-toggle-btn:hover { background: var(--bg-tertiary); }
+        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 199; }
+        body.sidebar-open .sidebar-overlay { display: block; }
+        body.right-open .sidebar-overlay { display: block; }
+
+        /* ===== Animations ===== */
+        .page-enter { animation: pageEnter 0.4s ease-out; }
+        @keyframes pageEnter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.5s ease-out both; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .animate-slide-up { animation: slideUp 0.4s ease-out both; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        .schematic-svg { transition: transform 0.2s ease; }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 1280px) {
+            .panel-right { width: 280px; }
+        }
+        @media (max-width: 1024px) {
+            .panel-left { width: 220px; }
+            .panel-right { width: 260px; }
+        }
+        @media (max-width: 768px) {
+            .hamburger-btn { display: flex; }
+            .right-toggle-btn { display: flex; }
+            .panel-left { display: none; position: fixed; top: var(--header-height); left: 0; bottom: 0; width: 260px; z-index: 200; box-shadow: var(--shadow-md); }
+            body.sidebar-open .panel-left { display: flex; }
+            .panel-right { display: none; position: fixed; top: var(--header-height); right: 0; bottom: 0; width: 300px; z-index: 200; box-shadow: var(--shadow-md); }
+            body.right-open .panel-right { display: flex; }
+            .workspace { flex-direction: column; }
+            .panel-center { min-height: 0; }
+            .canvas-area { min-height: 50vh; }
+            .bom-table { width: 100%; }
+            .bom-table thead { display: none; }
+            .bom-table tbody { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); }
+            .bom-table tr { display: flex; flex-direction: column; background: var(--bg-tertiary); border-radius: var(--radius-md); padding: var(--space-3); border: 1px solid var(--border-default); }
+            .bom-table td { padding: var(--space-1) 0; border: none; }
+            .bom-table td::before { content: attr(data-label); font-weight: 600; color: var(--text-secondary); margin-right: var(--space-2); }
+        }
+        @media (max-width: 480px) {
+            .top-bar { padding: 0 var(--space-3); }
+            .breadcrumb { font-size: 12px; }
+            .btn { padding: var(--space-1) var(--space-3); font-size: 13px; }
+            .canvas-toolbar { padding: var(--space-2) var(--space-3); flex-wrap: wrap; }
+            .toolbar-btn { font-size: 11px; padding: var(--space-1) var(--space-2); }
+        }
+
+        /* Connection quality legend */
+        .wire-legend {
+            display: flex; align-items: center; gap: var(--space-4); padding: var(--space-2) var(--space-4);
+            border-top: 1px solid var(--border-default); background: var(--bg-secondary); font-size: 11px;
+        }
+        .wire-legend-item { display: flex; align-items: center; gap: var(--space-1); color: var(--text-tertiary); }
+        .wire-legend-line { width: 24px; height: 0; border-top-style: solid; }
+        .wire-legend-line.power { border-top-width: 3px; border-top-color: var(--wire-power); }
+        .wire-legend-line.signal { border-top-width: 1.5px; border-top-color: var(--wire-signal); }
+        .wire-legend-line.ground { border-top-width: 2px; border-top-color: var(--wire-ground); border-top-style: dashed; }
+
+        /* Global rounded style override */
+        .modal { border-radius: 24px !important; }
+        .modal-close { border-radius: 50% !important; }
+        .btn { border-radius: 20px !important; }
+        .btn-sm { border-radius: 16px !important; }
+        .btn-lg { border-radius: 24px !important; }
+        .toast { border-radius: 16px !important; }
+        .input, .select { border-radius: 12px !important; }
+    </style>
+</head>
+<body>
+    <div class="app-layout">
+        <!-- ===== Sidebar ===== -->
+        <aside class="sidebar">
+            <div class="sidebar-logo"><div class="logo-icon">⚡</div><span class="logo-text">嵌入式开发平台</span></div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">工作台</div>
+                    <a href="projects.html" class="nav-item"><span class="icon">📁</span><span>我的项目</span></a>
+                    <a href="requirement.html" class="nav-item"><span class="icon">📝</span><span>新建项目</span></a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">开发工具</div>
+                    <a href="selection.html" class="nav-item"><span class="icon">🔧</span><span>器件选型</span></a>
+                    <a href="pinout.html" class="nav-item"><span class="icon">🔌</span><span>引脚分配</span></a>
+                    <a href="schematic.html" class="nav-item active"><span class="icon">📐</span><span>原理图</span></a>
+                    <a href="code-editor.html" class="nav-item"><span class="icon">💻</span><span>代码编辑</span></a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">其他</div>
+                    <a href="reverse.html" class="nav-item"><span class="icon">🔄</span><span>逆向重构</span></a>
+                </div>
+            </nav>
+            <div class="sidebar-footer"><div class="user-info"><div class="user-avatar">张</div><div><div class="user-name">张工</div><div class="user-plan">专业版</div></div></div></div>
+        </aside>
+
+        <!-- ===== Main Content ===== -->
+        <main class="main-content page-enter">
+            <header class="top-bar">
+                <div style="display:flex;align-items:center;gap:var(--space-2);">
+                    <button class="hamburger-btn icon-btn" aria-label="打开菜单" data-tooltip="打开菜单">☰</button>
+                    <div class="breadcrumb"><a href="projects.html">我的项目</a><span>/</span><a href="#">WiFi气象站</a><span>/</span><span class="current">原理图</span></div>
+                </div>
+                <div class="top-bar-right">
+                    <span class="tag tag-green">✓ 已生成</span>
+                    <button class="btn btn-ghost btn-md" data-tooltip="复制物料清单" onclick="copyBOM()">📋 复制 BOM</button>
+                    <button class="btn btn-success btn-md" data-tooltip="导出原理图" onclick="openModal('exportModal')">⬇ 导出</button>
+                    <button class="right-toggle-btn icon-btn" aria-label="打开BOM面板" data-tooltip="打开BOM面板">📋</button>
+                    <button class="icon-btn" data-tooltip="切换主题" onclick="toggleTheme()">🌙</button>
+                </div>
+            </header>
+
+            <!-- ===== Workspace ===== -->
+            <div class="workspace">
+                <!-- ===== Left Panel: Component Library ===== -->
+                <div class="panel-left">
+                    <div class="panel-header">
+                        <div class="panel-header-left"><span class="panel-header-icon">📦</span> 元件库</div>
+                        <span style="font-size:10px;">8 种</span>
+                    </div>
+                    <div class="panel-search">
+                        <input type="text" class="input" placeholder="搜索元件..." id="compSearch">
+                    </div>
+                    <div class="component-list" id="componentList">
+                        <!-- Category: MCU -->
+                        <div class="component-category">
+                            <div class="category-header" onclick="toggleCategory(this)">
+                                <span class="category-chevron">▼</span> 微控制器
+                            </div>
+                            <div class="category-items" style="max-height:400px;">
+                                <div class="component-item selected animate-fade-in" style="animation-delay:0s;" data-name="STM32F103C8T6" draggable="true">
+                                    <div class="component-icon" style="background:var(--accent-blue-light);">🔧</div>
+                                    <div class="component-info">
+                                        <div class="component-name">STM32F103C8T6</div>
+                                        <span class="component-footprint">LQFP-48</span>
+                                    </div>
+                                </div>
+                                <div class="component-item animate-fade-in" style="animation-delay:0.05s;" data-name="ESP8266" draggable="true">
+                                    <div class="component-icon" style="background:var(--accent-purple-light);">📶</div>
+                                    <div class="component-info">
+                                        <div class="component-name">ESP8266 ESP-01</div>
+                                        <span class="component-footprint">SIP-8</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Category: Sensors -->
+                        <div class="component-category">
+                            <div class="category-header" onclick="toggleCategory(this)">
+                                <span class="category-chevron">▼</span> 传感器
+                            </div>
+                            <div class="category-items" style="max-height:400px;">
+                                <div class="component-item animate-fade-in" style="animation-delay:0.1s;" data-name="DHT11" draggable="true">
+                                    <div class="component-icon" style="background:var(--accent-green-light);">🌡️</div>
+                                    <div class="component-info">
+                                        <div class="component-name">DHT11</div>
+                                        <span class="component-footprint">4-Pin</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Category: Display -->
+                        <div class="component-category">
+                            <div class="category-header" onclick="toggleCategory(this)">
+                                <span class="category-chevron">▼</span> 显示
+                            </div>
+                            <div class="category-items" style="max-height:400px;">
+                                <div class="component-item animate-fade-in" style="animation-delay:0.15s;" data-name="SSD1306" draggable="true">
+                                    <div class="component-icon" style="background:var(--accent-orange-light);">🖥️</div>
+                                    <div class="component-info">
+                                        <div class="component-name">SSD1306 OLED</div>
+                                        <span class="component-footprint">I2C-4Pin</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Category: Power -->
+                        <div class="component-category">
+                            <div class="category-header" onclick="toggleCategory(this)">
+                                <span class="category-chevron">▼</span> 电源
+                            </div>
+                            <div class="category-items" style="max-height:400px;">
+                                <div class="component-item animate-fade-in" style="animation-delay:0.2s;" data-name="AMS1117" draggable="true">
+                                    <div class="component-icon" style="background:var(--accent-red-light);">⚡</div>
+                                    <div class="component-info">
+                                        <div class="component-name">AMS1117-3.3</div>
+                                        <span class="component-footprint">SOT-223</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Category: Passives -->
+                        <div class="component-category">
+                            <div class="category-header" onclick="toggleCategory(this)">
+                                <span class="category-chevron">▼</span> 无源器件
+                            </div>
+                            <div class="category-items" style="max-height:400px;">
+                                <div class="component-item animate-fade-in" style="animation-delay:0.25s;" data-name="Resistor" draggable="true">
+                                    <div class="component-icon" style="background:var(--bg-tertiary);">⊞</div>
+                                    <div class="component-info">
+                                        <div class="component-name">电阻</div>
+                                        <span class="component-footprint">0603 / 0805</span>
+                                    </div>
+                                </div>
+                                <div class="component-item animate-fade-in" style="animation-delay:0.3s;" data-name="Capacitor" draggable="true">
+                                    <div class="component-icon" style="background:var(--bg-tertiary);">⊞</div>
+                                    <div class="component-info">
+                                        <div class="component-name">电容</div>
+                                        <span class="component-footprint">0603 / 0805</span>
+                                    </div>
+                                </div>
+                                <div class="component-item animate-fade-in" style="animation-delay:0.35s;" data-name="LED" draggable="true">
+                                    <div class="component-icon" style="background:var(--bg-tertiary);">💡</div>
+                                    <div class="component-info">
+                                        <div class="component-name">LED 3mm</div>
+                                        <span class="component-footprint">THT-2Pin</span>
+                                    </div>
+                                </div>
+                                <div class="component-item animate-fade-in" style="animation-delay:0.4s;" data-name="TactileSwitch" draggable="true">
+                                    <div class="component-icon" style="background:var(--bg-tertiary);">🔘</div>
+                                    <div class="component-info">
+                                        <div class="component-name">按键开关</div>
+                                        <span class="component-footprint">6x6mm</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== Panel Divider Left ===== -->
+                <div class="panel-divider-left"></div>
+
+                <!-- ===== Center Panel: Schematic Canvas ===== -->
+                <div class="panel-center">
+                    <div class="canvas-toolbar">
+                        <button class="toolbar-btn" data-tooltip="缩小" onclick="zoomCanvas(-10)">🔍-</button>
+                        <button class="toolbar-btn" data-tooltip="放大" onclick="zoomCanvas(10)">🔍+</button>
+                        <button class="toolbar-btn" data-tooltip="适配画布" onclick="zoomCanvas(0)">⊞ 适配</button>
+                        <span class="zoom-display" id="zoomDisplay">100%</span>
+                        <div class="toolbar-divider"></div>
+                        <button class="toolbar-btn" data-tooltip="撤销">↩ 撤销</button>
+                        <button class="toolbar-btn" data-tooltip="重做">↪ 重做</button>
+                        <div class="toolbar-divider"></div>
+                        <button class="toolbar-btn" data-tooltip="连线模式">🔗 连线</button>
+                        <button class="toolbar-btn" data-tooltip="标注模式">T 标注</button>
+                        <div class="toolbar-spacer"></div>
+                        <button class="toolbar-btn" data-tooltip="适合视窗" onclick="zoomCanvas(0)">⊡ 适合</button>
+                    </div>
+                    <div class="canvas-area">
+                        <div class="canvas-container" id="canvasContainer">
+                            <svg class="schematic-svg" viewBox="0 0 800 560" id="schematicSvg">
+                                <defs>
+                                    <filter id="componentShadow" x="-5%" y="-5%" width="110%" height="110%">
+                                        <feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-opacity="0.08"/>
+                                    </filter>
+                                    <linearGradient id="mcuGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#eff6ff;stop-opacity:1" />
+                                        <stop offset="100%" style="stop-color:#dbeafe;stop-opacity:1" />
+                                    </linearGradient>
+                                    <linearGradient id="sensorGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#ecfdf5;stop-opacity:1" />
+                                        <stop offset="100%" style="stop-color:#d1fae5;stop-opacity:1" />
+                                    </linearGradient>
+                                    <linearGradient id="wifiGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#f5f3ff;stop-opacity:1" />
+                                        <stop offset="100%" style="stop-color:#ede9fe;stop-opacity:1" />
+                                    </linearGradient>
+                                    <linearGradient id="displayGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#fffbeb;stop-opacity:1" />
+                                        <stop offset="100%" style="stop-color:#fef3c7;stop-opacity:1" />
+                                    </linearGradient>
+                                    <linearGradient id="powerGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#fef2f2;stop-opacity:1" />
+                                        <stop offset="100%" style="stop-color:#fecaca;stop-opacity:1" />
+                                    </linearGradient>
+                                    <linearGradient id="passiveGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#f8fafc;stop-opacity:1" />
+                                        <stop offset="100%" style="stop-color:#f1f5f9;stop-opacity:1" />
+                                    </linearGradient>
+                                </defs>
+
+                                <!-- ===== Power Symbols ===== -->
+                                <!-- VCC 3.3V rail -->
+                                <g class="sch-component-group">
+                                    <polygon points="35,38 45,22 55,38" fill="none" stroke="var(--wire-power)" stroke-width="2" stroke-linecap="round"/>
+                                    <text x="45" y="17" text-anchor="middle" class="sch-text" fill="var(--wire-power)" font-weight="700">3.3V</text>
+                                </g>
+                                <!-- GND symbol -->
+                                <g class="sch-component-group">
+                                    <line x1="730" y1="22" x2="730" y2="38" stroke="var(--wire-ground)" stroke-width="2" stroke-linecap="round"/>
+                                    <line x1="720" y1="38" x2="740" y2="38" stroke="var(--wire-ground)" stroke-width="2" stroke-linecap="round"/>
+                                    <line x1="723" y1="43" x2="737" y2="43" stroke="var(--wire-ground)" stroke-width="2" stroke-linecap="round"/>
+                                    <line x1="726" y1="48" x2="734" y2="48" stroke="var(--wire-ground)" stroke-width="2" stroke-linecap="round"/>
+                                    <text x="730" y="60" text-anchor="middle" class="sch-text" fill="var(--wire-ground)" font-weight="700" font-size="9">GND</text>
+                                </g>
+
+                                <!-- ===== Power wire: VCC rail ===== -->
+                                <path d="M 45,38 L 45,72" class="sch-wire-power"/>
+                                <path d="M 45,72 L 240,72" class="sch-wire-power"/>
+
+                                <!-- ===== Ground wire rail ===== -->
+                                <path d="M 730,48 L 730,520" class="sch-wire-ground" opacity="0.4"/>
+
+                                <!-- ===== MCU: U1 STM32F103C8T6 ===== -->
+                                <g class="sch-component-group" onmouseenter="showTooltip(evt,'U1','STM32F103C8T6','ARM Cortex-M3 MCU')" onmouseleave="hideTooltip()">
+                                    <rect x="200" y="80" width="130" height="210" rx="6" fill="url(#mcuGrad)" stroke="#3b82f6" stroke-width="1.5" class="sch-component-body" filter="url(#componentShadow)"/>
+                                    <!-- Ref designator -->
+                                    <text x="212" y="97" class="sch-ref">U1</text>
+                                    <!-- Name -->
+                                    <text x="265" y="175" text-anchor="middle" class="sch-text" font-weight="700" font-size="12" fill="#1e40af">STM32</text>
+                                    <text x="265" y="190" text-anchor="middle" class="sch-text" font-size="9" fill="#3b82f6">F103C8T6</text>
+                                    <!-- Left pins -->
+                                    <circle cx="200" cy="115" class="sch-pin" fill="var(--accent-blue)"/>
+                                    <text x="190" y="118" text-anchor="end" class="sch-pin-label">PA2</text>
+                                    <circle cx="200" cy="145" class="sch-pin" fill="var(--accent-blue)"/>
+                                    <text x="190" y="148" text-anchor="end" class="sch-pin-label">PA9</text>
+                                    <circle cx="200" cy="170" class="sch-pin" fill="var(--accent-blue)"/>
+                                    <text x="190" y="173" text-anchor="end" class="sch-pin-label">PA10</text>
+                                    <circle cx="200" cy="210" class="sch-pin" fill="var(--accent-blue)"/>
+                                    <text x="190" y="213" text-anchor="end" class="sch-pin-label">PB6</text>
+                                    <circle cx="200" cy="235" class="sch-pin" fill="var(--accent-blue)"/>
+                                    <text x="190" y="238" text-anchor="end" class="sch-pin-label">PB7</text>
+                                    <circle cx="200" cy="265" class="sch-pin" fill="var(--wire-power)"/>
+                                    <text x="190" y="268" text-anchor="end" class="sch-pin-label" fill="var(--wire-power)">VDD</text>
+                                    <!-- Right pins -->
+                                    <circle cx="330" cy="115" class="sch-pin" fill="var(--accent-blue)"/>
+                                    <text x="340" y="118" class="sch-pin-label">PA3</text>
+                                    <circle cx="330" cy="265" class="sch-pin" fill="var(--wire-ground)"/>
+                                    <text x="340" y="268" class="sch-pin-label" fill="var(--wire-ground)">VSS</text>
+                                </g>
+
+                                <!-- ===== DHT11: J1 ===== -->
+                                <g class="sch-component-group" onmouseenter="showTooltip(evt,'J1','DHT11','温湿度传感器')" onmouseleave="hideTooltip()">
+                                    <rect x="40" y="110" width="70" height="55" rx="4" fill="url(#sensorGrad)" stroke="#22c55e" stroke-width="1.5" class="sch-component-body" filter="url(#componentShadow)"/>
+                                    <text x="50" y="127" class="sch-ref">J1</text>
+                                    <text x="75" y="145" text-anchor="middle" class="sch-text" font-weight="600" font-size="10" fill="#166534">DHT11</text>
+                                    <text x="75" y="157" text-anchor="middle" class="sch-text" font-size="8" fill="#22c55e">温湿度</text>
+                                    <!-- Pin to MCU -->
+                                    <circle cx="110" cy="138" class="sch-pin" fill="var(--accent-blue)"/>
+                                    <path d="M 110,138 C 140,138 160,120 200,115" class="sch-wire-signal"/>
+                                </g>
+
+                                <!-- Pull-up resistor for DHT11 -->
+                                <g class="sch-component-group" onmouseenter="showTooltip(evt,'R1','4.7kΩ','上拉电阻')" onmouseleave="hideTooltip()">
+                                    <rect x="115" y="56" width="12" height="24" rx="1.5" fill="url(#passiveGrad)" stroke="#94a3b8" stroke-width="1" class="sch-component-body"/>
+                                    <text x="108" y="70" text-anchor="end" class="sch-ref">R1</text>
+                                    <text x="136" y="72" class="sch-value">4.7kΩ</text>
+                                    <!-- Wires -->
+                                    <path d="M 121,56 L 121,40" class="sch-wire-power"/>
+                                    <path d="M 121,40 L 45,40" class="sch-wire-power"/>
+                                    <path d="M 45,40 L 45,38" class="sch-wire-power"/>
+                                    <path d="M 121,80 L 121,138 L 110,138" class="sch-wire-signal"/>
+                                </g>
+
+                                <!-- ===== ESP8266: U2 ===== -->
+                                <g class="sch-component-group" onmouseenter="showTooltip(evt,'U2','ESP8266','WiFi模块')" onmouseleave="hideTooltip()">
+                                    <rect x="400" y="100" width="90" height="65" rx="4" fill="url(#wifiGrad)" stroke="#8b5cf6" stroke-width="1.5" class="sch-component-body" filter="url(#componentShadow)"/>
+                                    <text x="412" y="117" class="sch-ref">U2</text>
+                                    <text x="445" y="140" text-anchor="middle" class="sch-text" font-weight="600" font-size="10" fill="#6d28d9">ESP8266</text>
+                                    <text x="445" y="153" text-anchor="middle" class="sch-text" font-size="8" fill="#8b5cf6">WiFi 模块</text>
+                                    <!-- Pin to MCU -->
+                                    <circle cx="400" cy="133" class="sch-pin" fill="var(--accent-blue)"/>
+                                    <path d="M 400,133 C 370,133 350,120 330,115" class="sch-wire-signal"/>
+                                </g>
+
+                                <!-- ===== SSD1306 OLED: U3 ===== -->
+                                <g class="sch-component-group" onmouseenter="showTooltip(evt,'U3','SSD1306','OLED显示屏')" onmouseleave="hideTooltip()">
+                                    <rect x="400" y="200" width="90" height="55" rx="4" fill="url(#displayGrad)" stroke="#f59e0b" stroke-width="1.5" class="sch-component-body" filter="url(#componentShadow)"/>
+                                    <text x="412" y="217" class="sch-ref">U3</text>
+                                    <text x="445" y="233" text-anchor="middle" class="sch-text" font-weight="600" font-size="10" fill="#b45309">SSD1306</text>
+                                    <text x="445" y="245" text-anchor="middle" class="sch-text" font-size="8" fill="#f59e0b">OLED 0.96"</text>
+                                    <!-- I2C pins to MCU -->
+                                    <circle cx="400" cy="222" class="sch-pin" fill="var(--accent-blue)"/>
+                                    <path d="M 400,222 C 340,222 310,215 200,210" class="sch-wire-signal"/>
+                                    <circle cx="400" cy="240" class="sch-pin" fill="var(--accent-blue)"/>
+                                    <path d="M 400,240 C 340,240 310,235 200,235" class="sch-wire-signal"/>
+                                </g>
+
+                                <!-- ===== AMS1117: U4 ===== -->
+                                <g class="sch-component-group" onmouseenter="showTooltip(evt,'U4','AMS1117-3.3','LDO稳压器')" onmouseleave="hideTooltip()">
+                                    <rect x="50" y="310" width="90" height="45" rx="4" fill="url(#powerGrad)" stroke="#ef4444" stroke-width="1.5" class="sch-component-body" filter="url(#componentShadow)"/>
+                                    <text x="60" y="327" class="sch-ref">U4</text>
+                                    <text x="95" y="340" text-anchor="middle" class="sch-text" font-weight="600" font-size="10" fill="#dc2626">AMS1117</text>
+                                    <text x="95" y="351" text-anchor="middle" class="sch-text" font-size="8" fill="#ef4444">3.3V LDO</text>
+                                    <!-- Input wire -->
+                                    <path d="M 50,333 L 30,333" class="sch-wire-power"/>
+                                    <text x="18" y="337" class="sch-pin-label" fill="var(--wire-power)" font-weight="600">5V</text>
+                                    <!-- Output wire -->
+                                    <path d="M 140,333 L 390,333 L 390,345 L 121,345 L 121,360" class="sch-wire-power"/>
+                                    <!-- Capacitor C1 for LDO input -->
+                                    <g class="sch-component-group" onmouseenter="showTooltip(evt,'C1','100nF','输入滤波')" onmouseleave="hideTooltip()">
+                                        <rect x="30" y="300" width="14" height="10" rx="1" fill="url(#passiveGrad)" stroke="#94a3b8" stroke-width="0.8"/>
+                                        <text x="24" y="308" text-anchor="end" class="sch-ref">C1</text>
+                                        <text x="52" y="308" class="sch-value">100nF</text>
+                                        <path d="M 37,300 L 37,293" class="sch-wire-power"/>
+                                        <path d="M 37,310 L 37,316" class="sch-wire-ground"/>
+                                    </g>
+                                </g>
+
+                                <!-- ===== Filter Capacitor C2 ===== -->
+                                <g class="sch-component-group" onmouseenter="showTooltip(evt,'C2','100nF','电源滤波')" onmouseleave="hideTooltip()">
+                                    <rect x="345" y="340" width="14" height="10" rx="1" fill="url(#passiveGrad)" stroke="#94a3b8" stroke-width="0.8"/>
+                                    <text x="338" y="348" text-anchor="end" class="sch-ref">C2</text>
+                                    <text x="367" y="348" class="sch-value">100nF</text>
+                                    <path d="M 352,340 L 352,333" class="sch-wire-power"/>
+                                    <path d="M 352,350 L 352,365" class="sch-wire-ground"/>
+                                    <!-- GND symbol under C2 -->
+                                    <line x1="345" y1="365" x2="359" y2="365" stroke="var(--wire-ground)" stroke-width="2" stroke-linecap="round"/>
+                                    <line x1="347" y1="370" x2="357" y2="370" stroke="var(--wire-ground)" stroke-width="2" stroke-linecap="round"/>
+                                    <line x1="349" y1="375" x2="355" y2="375" stroke="var(--wire-ground)" stroke-width="2" stroke-linecap="round"/>
+                                </g>
+
+                                <!-- ===== Bulk Capacitor C3 ===== -->
+                                <g class="sch-component-group" onmouseenter="showTooltip(evt,'C3','10μF','输出滤波')" onmouseleave="hideTooltip()">
+                                    <rect x="380" y="340" width="14" height="10" rx="1" fill="url(#passiveGrad)" stroke="#94a3b8" stroke-width="0.8"/>
+                                    <text x="373" y="348" text-anchor="end" class="sch-ref">C3</text>
+                                    <text x="402" y="348" class="sch-value">10μF</text>
+                                    <path d="M 387,340 L 387,333" class="sch-wire-power"/>
+                                    <path d="M 387,350 L 387,365" class="sch-wire-ground"/>
+                                    <line x1="380" y1="365" x2="394" y2="365" stroke="var(--wire-ground)" stroke-width="2" stroke-linecap="round"/>
+                                    <line x1="382" y1="370" x2="392" y2="370" stroke="var(--wire-ground)" stroke-width="2" stroke-linecap="round"/>
+                                    <line x1="384" y1="375" x2="390" y2="375" stroke="var(--wire-ground)" stroke-width="2" stroke-linecap="round"/>
+                                </g>
+
+                                <!-- ===== Resistor R2 (MCU pull-up) ===== -->
+                                <g class="sch-component-group" onmouseenter="showTooltip(evt,'R2','10kΩ','上拉电阻')" onmouseleave="hideTooltip()">
+                                    <rect x="518" y="80" width="10" height="22" rx="1.5" fill="url(#passiveGrad)" stroke="#94a3b8" stroke-width="1" class="sch-component-body"/>
+                                    <text x="514" y="93" text-anchor="end" class="sch-ref">R2</text>
+                                    <text x="536" y="94" class="sch-value">10kΩ</text>
+                                    <path d="M 523,80 L 523,72" class="sch-wire-power"/>
+                                    <path d="M 523,102 L 523,115 L 490,115 L 490,133" class="sch-wire-signal"/>
+                                </g>
+
+                                <!-- ===== LED D1 ===== -->
+                                <g class="sch-component-group" onmouseenter="showTooltip(evt,'D1','LED','电源指示灯')" onmouseleave="hideTooltip()">
+                                    <rect x="55" y="395" width="24" height="16" rx="3" fill="url(#passiveGrad)" stroke="#22c55e" stroke-width="1" class="sch-component-body"/>
+                                    <text x="48" y="406" text-anchor="end" class="sch-ref">D1</text>
+                                    <text x="67" y="406" text-anchor="middle" class="sch-text" font-size="8" fill="#22c55e">LED</text>
+                                    <path d="M 55,403 L 30,403" class="sch-wire-power"/>
+                                    <path d="M 79,403 L 90,403 L 90,420" class="sch-wire-ground"/>
+                                    <!-- R3 for LED -->
+                                    <rect x="84" y="408" width="12" height="12" rx="1" fill="url(#passiveGrad)" stroke="#94a3b8" stroke-width="0.8"/>
+                                    <text x="78" y="416" text-anchor="end" class="sch-ref">R3</text>
+                                    <text x="104" y="416" class="sch-value">1kΩ</text>
+                                </g>
+
+                                <!-- Title Block -->
+                                <rect x="530" y="470" width="260" height="80" fill="var(--bg-secondary)" stroke="var(--border-default)" rx="4" stroke-width="1"/>
+                                <line x1="530" y1="490" x2="790" y2="490" stroke="var(--border-default)" stroke-width="0.5"/>
+                                <text x="660" y="486" text-anchor="middle" class="sch-text" font-weight="700" font-size="12">WiFi 气象站</text>
+                                <text x="660" y="508" text-anchor="middle" class="sch-text" font-size="9" fill="var(--text-tertiary)">Rev 1.0 | 2026-07-14</text>
+                                <text x="660" y="522" text-anchor="middle" class="sch-text" font-size="9" fill="var(--text-tertiary)">嵌入式开发平台 自动生成</text>
+                                <text x="660" y="538" text-anchor="middle" class="sch-text" font-size="8" fill="var(--text-tertiary)">Sheet 1/1</text>
+
+                                <!-- Tooltip (shown on hover) -->
+                                <g class="sch-tooltip" id="svgTooltip">
+                                    <rect x="0" y="0" width="160" height="48" rx="6" fill="var(--bg-primary)" stroke="var(--accent-blue)" stroke-width="1" filter="url(#componentShadow)"/>
+                                    <text x="10" y="18" class="sch-text" font-weight="700" font-size="11" id="tooltipRef"></text>
+                                    <text x="10" y="32" class="sch-text" font-size="10" id="tooltipName" fill="var(--text-secondary)"></text>
+                                    <text x="10" y="44" class="sch-text" font-size="9" id="tooltipDesc" fill="var(--text-tertiary)"></text>
+                                </g>
+                            </svg>
+                        </div>
+                    </div>
+                    <!-- Wire Legend -->
+                    <div class="wire-legend">
+                        <span style="font-weight:600;font-size:11px;">连线类型:</span>
+                        <div class="wire-legend-item"><span class="wire-legend-line power"></span> 电源</div>
+                        <div class="wire-legend-item"><span class="wire-legend-line ground"></span> 地</div>
+                        <div class="wire-legend-item"><span class="wire-legend-line signal"></span> 信号</div>
+                    </div>
+                </div>
+
+                <!-- ===== Panel Divider Right ===== -->
+                <div class="panel-divider-right"></div>
+
+                <!-- ===== Right Panel: BOM ===== -->
+                <div class="panel-right">
+                    <div class="panel-header">
+                        <div class="panel-header-left"><span class="panel-header-icon">📋</span> 物料清单</div>
+                        <span class="tag tag-blue" style="font-size:10px;">8 种</span>
+                    </div>
+                    <div class="bom-scroll">
+                        <table class="bom-table">
+                            <thead>
+                                <tr>
+                                    <th>编号</th>
+                                    <th>型号</th>
+                                    <th>数量</th>
+                                    <th>单价</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="animate-slide-up" style="animation-delay:0s;"><td data-label="编号" style="font-weight:500;">U1</td><td data-label="型号" style="font-family:var(--font-mono);font-size:11px;">STM32F103C8T6</td><td data-label="数量" class="qty-col">1</td><td data-label="单价" class="cost-col">¥8.50</td></tr>
+                                <tr class="animate-slide-up" style="animation-delay:0.05s;"><td data-label="编号" style="font-weight:500;">U2</td><td data-label="型号" style="font-family:var(--font-mono);font-size:11px;">ESP8266 ESP-01</td><td data-label="数量" class="qty-col">1</td><td data-label="单价" class="cost-col">¥5.00</td></tr>
+                                <tr class="animate-slide-up" style="animation-delay:0.1s;"><td data-label="编号" style="font-weight:500;">J1</td><td data-label="型号" style="font-family:var(--font-mono);font-size:11px;">DHT11</td><td data-label="数量" class="qty-col">1</td><td data-label="单价" class="cost-col">¥3.50</td></tr>
+                                <tr class="animate-slide-up" style="animation-delay:0.15s;"><td data-label="编号" style="font-weight:500;">U3</td><td data-label="型号" style="font-family:var(--font-mono);font-size:11px;">SSD1306 OLED</td><td data-label="数量" class="qty-col">1</td><td data-label="单价" class="cost-col">¥6.00</td></tr>
+                                <tr class="animate-slide-up" style="animation-delay:0.2s;"><td data-label="编号" style="font-weight:500;">U4</td><td data-label="型号" style="font-family:var(--font-mono);font-size:11px;">AMS1117-3.3</td><td data-label="数量" class="qty-col">1</td><td data-label="单价" class="cost-col">¥0.50</td></tr>
+                                <tr class="animate-slide-up" style="animation-delay:0.25s;"><td data-label="编号" style="font-weight:500;">R1</td><td data-label="型号" style="font-family:var(--font-mono);font-size:11px;">4.7kΩ 0603</td><td data-label="数量" class="qty-col">3</td><td data-label="单价" class="cost-col">¥0.30</td></tr>
+                                <tr class="animate-slide-up" style="animation-delay:0.3s;"><td data-label="编号" style="font-weight:500;">C1-C3</td><td data-label="型号" style="font-family:var(--font-mono);font-size:11px;">100nF 0603</td><td data-label="数量" class="qty-col">3</td><td data-label="单价" class="cost-col">¥0.30</td></tr>
+                                <tr class="animate-slide-up" style="animation-delay:0.35s;"><td data-label="编号" style="font-weight:500;">D1</td><td data-label="型号" style="font-family:var(--font-mono);font-size:11px;">LED 3mm</td><td data-label="数量" class="qty-col">1</td><td data-label="单价" class="cost-col">¥0.20</td></tr>
+                            </tbody>
+                        </table>
+
+                        <!-- Cost Pie Chart Placeholder -->
+                        <div class="chart-placeholder">
+                            <div class="chart-title">成本分布</div>
+                            <div class="chart-canvas-wrap">
+                                <canvas id="costPieChart" width="140" height="140"></canvas>
+                            </div>
+                            <div class="chart-legend">
+                                <div class="chart-legend-item"><span class="chart-legend-dot" style="background:#3b82f6;"></span> MCU</div>
+                                <div class="chart-legend-item"><span class="chart-legend-dot" style="background:#8b5cf6;"></span> WiFi</div>
+                                <div class="chart-legend-item"><span class="chart-legend-dot" style="background:#22c55e;"></span> 传感器</div>
+                                <div class="chart-legend-item"><span class="chart-legend-dot" style="background:#f59e0b;"></span> 显示屏</div>
+                                <div class="chart-legend-item"><span class="chart-legend-dot" style="background:#ef4444;"></span> 其他</div>
+                            </div>
+                        </div>
+
+                        <!-- Total -->
+                        <div class="bom-total">
+                            <span class="bom-total-label">预估总成本</span>
+                            <span class="bom-total-value">¥24.30</span>
+                        </div>
+                    </div>
+                    <div class="panel-actions">
+                        <button class="btn btn-success btn-md" data-tooltip="导出CSV格式BOM" onclick="exportBOM()" style="width:100%;justify-content:center;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            导出 BOM (CSV)
+                        </button>
+                        <button class="btn btn-ghost btn-md" data-tooltip="复制到剪贴板" onclick="copyBOM()" style="width:100%;justify-content:center;">📋 复制到剪贴板</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="sidebar-overlay" onclick="document.body.classList.remove('sidebar-open','right-open');"></div>
+    <button class="theme-toggle icon-btn" data-tooltip="切换主题" onclick="toggleTheme()"><span id="themeIcon">🌙</span></button>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Export Modal -->
+    <div class="modal-overlay" id="exportModal" style="display:none">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">导出原理图</h3>
+                <button class="modal-close" onclick="closeModal('exportModal')">✕</button>
+            </div>
+            <div class="modal-body">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div class="btn btn-ghost btn-md" style="padding:20px;text-align:center" onclick="closeModal('exportModal');showToast('success','已导出PNG图片')">
+                        <div style="font-size:24px;margin-bottom:8px">🖼️</div>
+                        <div>PNG 图片</div>
+                    </div>
+                    <div class="btn btn-ghost btn-md" style="padding:20px;text-align:center" onclick="closeModal('exportModal');showToast('success','已导出SVG矢量图')">
+                        <div style="font-size:24px;margin-bottom:8px">📐</div>
+                        <div>SVG 矢量图</div>
+                    </div>
+                    <div class="btn btn-ghost btn-md" style="padding:20px;text-align:center" onclick="closeModal('exportModal');showToast('success','已导出PDF文档')">
+                        <div style="font-size:24px;margin-bottom:8px">📄</div>
+                        <div>PDF 文档</div>
+                    </div>
+                    <div class="btn btn-ghost btn-md" style="padding:20px;text-align:center" onclick="closeModal('exportModal');showToast('success','已导出Proteus工程')">
+                        <div style="font-size:24px;margin-bottom:8px">⚡</div>
+                        <div>Proteus</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== Theme Toggle =====
+        function toggleTheme() {
+            const h = document.documentElement;
+            const t = h.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            h.setAttribute('data-theme', t);
+            document.getElementById('themeIcon').textContent = t === 'dark' ? '☀️' : '🌙';
+        }
+
+        // ===== Toast Notifications =====
+        function showToast(type, message, title = '') {
+            const container = document.getElementById('toastContainer');
+            const icons = { success: '✓', error: '✗', info: 'ℹ' };
+            const titles = { success: '成功', error: '错误', info: '提示' };
+
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <span class="toast-icon">${icons[type]}</span>
+                <div class="toast-content">
+                    <div class="toast-title">${title || titles[type]}</div>
+                    <div class="toast-message">${message}</div>
+                </div>
+                <button class="toast-close" onclick="this.parentElement.remove()">✕</button>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.animation = 'toastOut 0.3s ease forwards';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ===== Modal =====
+        function openModal(id) {
+            document.getElementById(id).style.display = 'flex';
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        // Close modal on overlay click
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) {
+                    overlay.style.display = 'none';
+                }
+            });
+        });
+
+        // Close modal on Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+            }
+        });
+
+        // ===== Mobile Panels =====
+        document.querySelector('.hamburger-btn')?.addEventListener('click', () => {
+            document.body.classList.toggle('sidebar-open');
+        });
+        document.querySelector('.right-toggle-btn')?.addEventListener('click', () => {
+            document.body.classList.toggle('right-open');
+        });
+
+        // ===== Collapsible Categories =====
+        function toggleCategory(header) {
+            header.classList.toggle('collapsed');
+            const items = header.nextElementSibling;
+            if (header.classList.contains('collapsed')) {
+                items.style.maxHeight = '0px';
+                items.classList.add('hidden');
+            } else {
+                items.classList.remove('hidden');
+                items.style.maxHeight = items.scrollHeight + 'px';
+            }
+        }
+
+        // ===== Component Selection =====
+        document.querySelectorAll('.component-item').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.component-item.selected').forEach(s => s.classList.remove('selected'));
+                item.classList.add('selected');
+            });
+        });
+
+        // ===== Component Search =====
+        document.getElementById('compSearch')?.addEventListener('input', function(e) {
+            const q = e.target.value.toLowerCase();
+            document.querySelectorAll('.component-item').forEach(item => {
+                const name = (item.dataset.name || item.textContent).toLowerCase();
+                item.style.display = name.includes(q) ? '' : 'none';
+            });
+        });
+
+        // ===== Zoom =====
+        let zoomLevel = 100;
+        const canvasContainer = document.getElementById('canvasContainer');
+        const zoomDisplay = document.getElementById('zoomDisplay');
+
+        function zoomCanvas(delta) {
+            if (delta === 0) {
+                zoomLevel = 100;
+            } else {
+                zoomLevel = Math.max(30, Math.min(200, zoomLevel + delta));
+            }
+            canvasContainer.style.transform = `scale(${zoomLevel / 100})`;
+            zoomDisplay.textContent = zoomLevel + '%';
+        }
+
+        // ===== SVG Tooltip =====
+        function showTooltip(evt, ref, name, desc) {
+            const svg = document.getElementById('schematicSvg');
+            const tooltip = document.getElementById('svgTooltip');
+            const pt = svg.createSVGPoint();
+            pt.x = evt.clientX;
+            pt.y = evt.clientY;
+            const svgPt = pt.matrixTransform(svg.getScreenCTM().inverse());
+
+            let tx = svgPt.x + 12;
+            let ty = svgPt.y - 54;
+            if (tx + 160 > 800) tx = svgPt.x - 172;
+            if (ty < 0) ty = svgPt.y + 12;
+
+            tooltip.setAttribute('transform', `translate(${tx},${ty})`);
+            document.getElementById('tooltipRef').textContent = ref;
+            document.getElementById('tooltipName').textContent = name;
+            document.getElementById('tooltipDesc').textContent = desc;
+            tooltip.style.opacity = '1';
+        }
+        function hideTooltip() {
+            document.getElementById('svgTooltip').style.opacity = '0';
+        }
+
+        // ===== Draw Pie Chart =====
+        function drawPieChart() {
+            const canvas = document.getElementById('costPieChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const cx = 70, cy = 70, r = 58;
+
+            const data = [
+                { label: 'MCU', value: 8.5, color: '#3b82f6' },
+                { label: 'WiFi', value: 5.0, color: '#8b5cf6' },
+                { label: '传感器', value: 3.5, color: '#22c55e' },
+                { label: '显示屏', value: 6.0, color: '#f59e0b' },
+                { label: '其他', value: 1.3, color: '#ef4444' },
+            ];
+            const total = data.reduce((s, d) => s + d.value, 0);
+
+            let startAngle = -Math.PI / 2;
+            data.forEach(d => {
+                const sweep = (d.value / total) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, r, startAngle, startAngle + sweep);
+                ctx.closePath();
+                ctx.fillStyle = d.color;
+                ctx.fill();
+
+                // White separator
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + Math.cos(startAngle) * r, cy + Math.sin(startAngle) * r);
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                startAngle += sweep;
+            });
+
+            // Inner circle for donut effect
+            ctx.beginPath();
+            ctx.arc(cx, cy, 32, 0, Math.PI * 2);
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            ctx.fillStyle = isDark ? '#1e293b' : '#ffffff';
+            ctx.fill();
+
+            // Center text
+            ctx.fillStyle = isDark ? '#f1f5f9' : '#0f172a';
+            ctx.font = 'bold 14px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('¥' + total.toFixed(1), cx, cy - 6);
+            ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+            ctx.font = '9px Inter, sans-serif';
+            ctx.fillText('总成本', cx, cy + 10);
+        }
+
+        // ===== BOM Export =====
+        function exportBOM() {
+            const rows = document.querySelectorAll('.bom-table tbody tr');
+            let csv = '编号,型号,数量,单价\n';
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                csv += Array.from(cells).map(c => c.textContent.trim()).join(',') + '\n';
+            });
+            const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'BOM_WiFi气象站.csv';
+            a.click();
+            showToast('success', 'BOM已导出为CSV文件', '导出成功');
+        }
+
+        function copyBOM() {
+            const rows = document.querySelectorAll('.bom-table tbody tr');
+            let text = '编号\t型号\t数量\t单价\n';
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                text += Array.from(cells).map(c => c.textContent.trim()).join('\t') + '\n';
+            });
+            text += '\n总成本: ¥24.30';
+            navigator.clipboard?.writeText(text).then(() => {
+                showToast('success', 'BOM 已复制到剪贴板', '复制成功');
+            }).catch(() => {
+                showToast('error', '复制失败，请重试', '复制失败');
+            });
+        }
+
+        // Init
+        drawPieChart();
+    </script>
+</body>
+</html>

@@ -1,0 +1,2485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新建项目 — 嵌入式开发平台</title>
+    <link rel="stylesheet" href="design-system.css">
+    <style>
+        /* ===== LAYOUT ===== */
+        .app-layout { display: flex; min-height: 100vh; }
+        .sidebar { width: var(--sidebar-width); background: var(--bg-primary); border-right: 1px solid var(--border-default); position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; display: flex; flex-direction: column; }
+        .sidebar-logo { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border-default); display: flex; align-items: center; gap: var(--space-3); }
+        .sidebar-logo .logo-icon { width: 32px; height: 32px; background: var(--accent-blue); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; }
+        .sidebar-logo .logo-text { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+        .sidebar-nav { flex: 1; padding: var(--space-4) var(--space-3); overflow-y: auto; }
+        .nav-section { margin-bottom: var(--space-6); }
+        .nav-section-title { font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; padding: 0 var(--space-3); margin-bottom: var(--space-2); }
+        .nav-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); color: var(--text-secondary); text-decoration: none; font-size: 14px; transition: all var(--transition-fast); cursor: pointer; }
+        .nav-item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .nav-item.active { background: var(--accent-blue-light); color: var(--accent-blue); font-weight: 500; }
+        .nav-item .icon { width: 20px; text-align: center; font-size: 16px; }
+        .sidebar-footer { padding: var(--space-4); border-top: 1px solid var(--border-default); }
+        .user-info { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); }
+        .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent-purple); display: flex; align-items: center; justify-content: center; color: white; font-size: 14px; font-weight: 600; }
+        .user-details { flex: 1; }
+        .user-name { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+        .user-plan { font-size: 12px; color: var(--text-tertiary); }
+        .main-content { flex: 1; margin-left: var(--sidebar-width); display: flex; flex-direction: column; }
+        .top-bar { height: var(--header-height); background: var(--bg-primary); border-bottom: 1px solid var(--border-default); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-6); position: sticky; top: 0; z-index: 50; }
+        .breadcrumb { display: flex; align-items: center; gap: var(--space-2); font-size: 14px; color: var(--text-secondary); }
+        .breadcrumb a { color: var(--text-secondary); text-decoration: none; }
+        .breadcrumb a:hover { color: var(--text-primary); }
+        .breadcrumb .current { color: var(--text-primary); font-weight: 500; }
+        .top-bar-right { display: flex; align-items: center; gap: var(--space-3); }
+        .icon-btn { width: 36px; height: 36px; border-radius: var(--radius-md); border: none; background: transparent; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: all var(--transition-fast); }
+        .icon-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .page-content { flex: 1; padding: var(--space-8); max-width: 900px; margin: 0 auto; width: 100%; }
+
+        /* ===== PAGE TITLE ===== */
+        .page-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: var(--space-8);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+        }
+
+        /* ===== STEP INDICATOR ===== */
+        .steps {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            margin-bottom: var(--space-10);
+            gap: 0;
+        }
+        .step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: var(--space-2);
+            position: relative;
+        }
+        .step-number {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            font-weight: 600;
+            border: 2.5px solid var(--border-default);
+            color: var(--text-tertiary);
+            background: var(--bg-primary);
+            position: relative;
+            z-index: 2;
+            transition: all 0.3s ease;
+        }
+        .step.active .step-number {
+            border: none;
+            color: white;
+            background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.18);
+            animation: stepPulse 2s ease-in-out infinite;
+        }
+        .step.done .step-number {
+            border: none;
+            color: white;
+            background: linear-gradient(135deg, #22c55e 0%, #10b981 100%);
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.35);
+        }
+        .step.done .step-number::after {
+            content: '';
+            position: absolute;
+            inset: -6px;
+            border-radius: 50%;
+            background: rgba(34, 197, 94, 0.08);
+        }
+        .step-label {
+            font-size: 13px;
+            color: var(--text-tertiary);
+            font-weight: 500;
+            white-space: nowrap;
+            transition: color 0.3s;
+        }
+        .step.active .step-label {
+            color: var(--text-primary);
+            font-weight: 600;
+            background: linear-gradient(135deg, #3b82f6, #6366f1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .step.done .step-label {
+            color: var(--accent-green);
+        }
+        .step-line {
+            width: 72px;
+            height: 0;
+            margin-top: 20px;
+            border-top: 2.5px dashed var(--border-default);
+            animation: dashScroll 1.5s linear infinite;
+        }
+        .step.done + .step-line {
+            border-top-color: var(--accent-green);
+            border-top-style: solid;
+        }
+        .step-line.active-line {
+            border-top-color: var(--accent-blue);
+            background: repeating-linear-gradient(90deg, var(--accent-blue) 0, var(--accent-blue) 6px, transparent 6px, transparent 12px);
+            height: 2.5px;
+            animation: dashScroll 1s linear infinite;
+        }
+
+        @keyframes stepPulse {
+            0%, 100% { box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.18); }
+            50% { box-shadow: 0 0 0 8px rgba(59, 130, 246, 0.08); }
+        }
+        @keyframes dashScroll {
+            to { background-position: 24px 0; }
+        }
+
+        /* ===== FORM CARDS ===== */
+        .form-card {
+            background: #fafbfc;
+            border: 1px solid #e8ecf0;
+            border-radius: 16px;
+            margin-bottom: var(--space-6);
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+        .form-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+            padding: var(--space-5) var(--space-8);
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.04) 0%, rgba(99, 102, 241, 0.03) 100%);
+            border-bottom: 1px solid #eef1f5;
+        }
+        .form-body {
+            padding: var(--space-8);
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--space-6);
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2);
+        }
+        .form-group.full { grid-column: 1 / -1; }
+
+        .form-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: var(--space-1);
+        }
+        .form-label .required { color: var(--accent-red); }
+        .form-hint { font-size: 12px; color: var(--text-tertiary); }
+
+        .input-enhanced, .select-enhanced {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 14px;
+            color: var(--text-primary);
+            background: white;
+            border: 1.5px solid #dde2e8;
+            border-radius: 12px;
+            outline: none;
+            transition: all 0.25s ease;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+        .input-enhanced:focus, .select-enhanced:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12), 0 0 12px rgba(59, 130, 246, 0.06);
+        }
+        .input-enhanced::placeholder, .select-enhanced::placeholder {
+            color: #b0b8c4;
+        }
+        .select-enhanced {
+            background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%239ca3af' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 40px;
+            cursor: pointer;
+        }
+        .select-enhanced:hover {
+            border-color: #c4c9d2;
+            background-color: #f9fafb;
+        }
+        .textarea-enhanced {
+            width: 100%;
+            min-height: 120px;
+            padding: 12px 16px;
+            font-size: 14px;
+            color: var(--text-primary);
+            background: white;
+            border: 1.5px solid #dde2e8;
+            border-radius: 12px;
+            outline: none;
+            resize: vertical;
+            transition: all 0.25s ease;
+            font-family: inherit;
+        }
+        .textarea-enhanced:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12), 0 0 12px rgba(59, 130, 246, 0.06);
+        }
+
+        /* ===== TAG INPUT ===== */
+        .tag-input-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 10px 14px;
+            background: white;
+            border: 1.5px solid #dde2e8;
+            border-radius: 12px;
+            min-height: 48px;
+            align-items: center;
+            transition: border-color 0.25s, box-shadow 0.25s;
+        }
+        .tag-input-wrap:focus-within {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+        }
+        .tag-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px 5px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            color: white;
+            animation: tagPopIn 0.25s ease-out;
+        }
+        .tag-pill.tag-blue { background: linear-gradient(135deg, #3b82f6, #6366f1); }
+        .tag-pill.tag-green { background: linear-gradient(135deg, #22c55e, #10b981); }
+        .tag-pill.tag-purple { background: linear-gradient(135deg, #8b5cf6, #a855f7); }
+        .tag-pill.tag-orange { background: linear-gradient(135deg, #f59e0b, #f97316); }
+        .tag-pill .tag-remove {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.25);
+            color: white;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.2s;
+            line-height: 1;
+        }
+        .tag-pill .tag-remove:hover {
+            background: rgba(255, 255, 255, 0.45);
+            transform: scale(1.15);
+        }
+        .tag-input-wrap input {
+            border: none;
+            outline: none;
+            background: transparent;
+            flex: 1;
+            min-width: 120px;
+            font-size: 14px;
+            color: var(--text-primary);
+            padding: 4px 0;
+        }
+        @keyframes tagPopIn {
+            from { opacity: 0; transform: scale(0.7); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* ===== SOLUTION CARDS ===== */
+        .solutions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--space-5);
+        }
+        .solution-card {
+            border: 2px solid #e4e8ec;
+            border-radius: 16px;
+            padding: var(--space-6);
+            cursor: pointer;
+            transition: all 0.3s ease, transform 0.25s ease, box-shadow 0.25s ease;
+            position: relative;
+            background: white;
+        }
+        .solution-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+        }
+        .solution-card.selected {
+            border-color: var(--accent-blue);
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.03) 0%, rgba(99, 102, 241, 0.02) 100%);
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.12);
+            transform: translateY(-4px);
+        }
+        .solution-card.tier-recommend::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #22c55e, #10b981);
+            border-radius: 16px 16px 0 0;
+        }
+        .solution-card.tier-standard::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #3b82f6, #6366f1);
+            border-radius: 16px 16px 0 0;
+        }
+
+        .recommend-badge {
+            position: absolute;
+            top: -10px;
+            right: var(--space-5);
+            background: linear-gradient(135deg, #f59e0b, #f97316);
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+            animation: badgeShimmer 2.5s ease-in-out infinite;
+        }
+        .recommend-badge .sparkle {
+            font-size: 10px;
+            animation: sparkleRotate 2s linear infinite;
+            display: inline-block;
+        }
+        @keyframes badgeShimmer {
+            0%, 100% { box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3); }
+            50% { box-shadow: 0 2px 16px rgba(245, 158, 11, 0.5); }
+        }
+        @keyframes sparkleRotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .solution-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: var(--space-4);
+            padding-right: 50px;
+        }
+        .solution-specs {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2);
+            margin-bottom: var(--space-5);
+        }
+        .solution-spec {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        .solution-spec .label {
+            color: var(--text-tertiary);
+            min-width: 48px;
+            font-weight: 500;
+        }
+
+        .difficulty-meter {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .difficulty-bar-track {
+            width: 100%;
+            height: 6px;
+            background: #eef1f5;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .difficulty-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+        .difficulty-bar-fill.easy { width: 33%; background: linear-gradient(90deg, #22c55e, #4ade80); }
+        .difficulty-bar-fill.medium { width: 66%; background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        .difficulty-bar-fill.hard { width: 100%; background: linear-gradient(90deg, #ef4444, #f87171); }
+        .difficulty-label { font-size: 11px; color: var(--text-tertiary); font-weight: 500; }
+
+        .solution-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: var(--space-5);
+            padding-top: var(--space-5);
+            border-top: 1px solid #eef1f5;
+        }
+        .solution-cost {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .solution-cost .price {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            line-height: 1;
+            letter-spacing: -0.5px;
+        }
+        .solution-cost .price-bg {
+            display: inline-block;
+            padding: 4px 10px;
+            background: rgba(59, 130, 246, 0.06);
+            border-radius: 8px;
+        }
+        .solution-cost .unit { font-size: 12px; color: var(--text-tertiary); }
+
+        /* ===== BUTTONS ===== */
+        .form-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: var(--space-3);
+            padding: var(--space-6) 0;
+        }
+        .btn-enhanced {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-2);
+            padding: 12px 28px;
+            font-size: 15px;
+            font-weight: 600;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-secondary-enhanced {
+            background: white;
+            color: var(--text-secondary);
+            border: 1.5px solid #dde2e8;
+        }
+        .btn-secondary-enhanced:hover {
+            background: #f5f6f8;
+            color: var(--text-primary);
+            border-color: #c4c9d2;
+        }
+        .btn-primary-enhanced {
+            background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+            color: white;
+            box-shadow: 0 2px 10px rgba(59, 130, 246, 0.3);
+        }
+        .btn-primary-enhanced:hover {
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.45), 0 0 40px rgba(99, 102, 241, 0.15);
+            transform: translateY(-1px);
+        }
+        .btn-primary-enhanced:active {
+            transform: translateY(0);
+            box-shadow: 0 1px 6px rgba(59, 130, 246, 0.3);
+        }
+        .btn-primary-enhanced::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 100%);
+            pointer-events: none;
+        }
+        .btn-primary-enhanced.loading {
+            pointer-events: none;
+            opacity: 0.85;
+        }
+        .btn-primary-enhanced.loading .btn-text { opacity: 0; }
+        .btn-primary-enhanced.loading .btn-spinner {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border: 2.5px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ===== THEME TOGGLE ===== */
+        .theme-toggle {
+            position: fixed;
+            bottom: var(--space-6);
+            right: var(--space-6);
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #3b82f6, #6366f1);
+            color: white;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: transform var(--transition-fast), box-shadow 0.2s;
+            z-index: 1000;
+        }
+        .theme-toggle:hover { transform: scale(1.1); box-shadow: 0 6px 24px rgba(59, 130, 246, 0.4); }
+
+        /* ===== HAMBURGER ===== */
+        .hamburger-btn {
+            display: none;
+            width: 36px;
+            height: 36px;
+            border-radius: var(--radius-md);
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: all var(--transition-fast);
+            flex-shrink: 0;
+        }
+        .hamburger-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .page-enter { animation: slideUp 0.4s ease-out both; }
+        .animate-slide-up { animation: slideUp 0.45s ease-out both; }
+        .animate-slide-up:nth-child(1) { animation-delay: 0.05s; }
+        .animate-slide-up:nth-child(2) { animation-delay: 0.12s; }
+        .animate-slide-up:nth-child(3) { animation-delay: 0.19s; }
+        .animate-slide-up:nth-child(4) { animation-delay: 0.26s; }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out both; }
+        .animate-fade-in:nth-child(1) { animation-delay: 0.1s; }
+        .animate-fade-in:nth-child(2) { animation-delay: 0.22s; }
+
+        .sidebar-overlay { display: none; }
+
+        /* ===================================================================
+           COMPONENT LIBRARY SECTION
+           =================================================================== */
+
+        /* --- Search Bar --- */
+        .comp-search-bar {
+            display: flex;
+            align-items: center;
+            gap: var(--space-3);
+            margin-bottom: var(--space-6);
+        }
+        .comp-search-bar input {
+            flex: 1;
+            padding: 12px 16px 12px 44px;
+            font-size: 14px;
+            color: var(--text-primary);
+            background: white;
+            border: 1.5px solid #dde2e8;
+            border-radius: 12px;
+            outline: none;
+            transition: all 0.25s ease;
+            background-image: url("data:image/svg+xml,%3Csvg width='18' height='18' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='11' cy='11' r='7' stroke='%239ca3af' stroke-width='2'/%3E%3Cpath d='M16 16L20 20' stroke='%239ca3af' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: 14px center;
+        }
+        .comp-search-bar input:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12), 0 0 12px rgba(59, 130, 246, 0.06);
+        }
+        .comp-search-bar input::placeholder { color: #b0b8c4; }
+
+        /* --- Filter Tabs --- */
+        .filter-tabs {
+            display: flex;
+            gap: var(--space-2);
+            margin-bottom: var(--space-5);
+            flex-wrap: wrap;
+        }
+        .filter-tab {
+            padding: 8px 20px;
+            font-size: 13px;
+            font-weight: 600;
+            border: 1.5px solid #e4e8ec;
+            border-radius: 10px;
+            background: white;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .filter-tab:hover {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+            background: rgba(59, 130, 246, 0.04);
+        }
+        .filter-tab.active {
+            background: linear-gradient(135deg, #3b82f6, #6366f1);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25);
+        }
+
+        /* --- MCU Grid --- */
+        .mcu-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: var(--space-4);
+        }
+        .mcu-card {
+            background: white;
+            border: 2px solid #e4e8ec;
+            border-radius: 14px;
+            padding: var(--space-5);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .mcu-card:hover {
+            border-color: #c4c9d2;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+            transform: translateY(-2px);
+        }
+        .mcu-card.selected {
+            border-color: var(--accent-blue);
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.15);
+        }
+        .mcu-card.selected::after {
+            content: '\2713';
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 24px;
+            height: 24px;
+            background: var(--accent-blue);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            animation: checkPop 0.25s ease-out;
+        }
+        @keyframes checkPop {
+            from { transform: scale(0); }
+            60% { transform: scale(1.2); }
+            to { transform: scale(1); }
+        }
+        .mcu-card.hidden { display: none; }
+        .mcu-series-badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            margin-bottom: var(--space-3);
+        }
+        .mcu-series-badge.stm32 { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
+        .mcu-series-badge.esp32 { background: rgba(139, 92, 246, 0.1); color: #8b5cf6; }
+        .mcu-series-badge.a051 { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+        .mcu-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: var(--space-3);
+        }
+        .mcu-specs {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: var(--space-4);
+        }
+        .mcu-spec {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .mcu-spec .spec-label { color: var(--text-tertiary); }
+        .mcu-spec .spec-value { font-weight: 600; color: var(--text-primary); }
+        .mcu-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: var(--space-3);
+            border-top: 1px solid #eef1f5;
+        }
+        .mcu-price {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--accent-blue);
+        }
+        .mcu-price .currency { font-size: 12px; }
+        .difficulty-badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 8px;
+        }
+        .difficulty-badge.easy { background: rgba(34, 197, 94, 0.1); color: #16a34a; }
+        .difficulty-badge.medium { background: rgba(245, 158, 11, 0.1); color: #d97706; }
+        .difficulty-badge.hard { background: rgba(239, 68, 68, 0.1); color: #dc2626; }
+
+        /* --- Comparison Table --- */
+        .comparison-section {
+            margin-top: var(--space-6);
+            animation: slideUp 0.4s ease-out both;
+        }
+        .comparison-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: var(--space-4);
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+        }
+        .comparison-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #e4e8ec;
+        }
+        .comparison-table th {
+            background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+            padding: 12px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            text-align: left;
+            border-bottom: 2px solid #e4e8ec;
+        }
+        .comparison-table td {
+            padding: 12px 16px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .comparison-table tr:nth-child(even) td { background: #fafbfc; }
+        .comparison-table tr:hover td { background: rgba(59, 130, 246, 0.03); }
+        .comparison-table .best-value {
+            color: var(--accent-blue);
+            font-weight: 700;
+        }
+        .comparison-table .row-label {
+            font-weight: 600;
+            color: var(--text-primary);
+            min-width: 100px;
+        }
+
+        /* --- Module Categories --- */
+        .module-category {
+            margin-bottom: var(--space-4);
+            border: 1px solid #e4e8ec;
+            border-radius: 14px;
+            overflow: hidden;
+            background: white;
+            transition: box-shadow 0.3s ease;
+        }
+        .module-category:hover { box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04); }
+        .module-category.hidden { display: none; }
+        .category-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: var(--space-4) var(--space-5);
+            cursor: pointer;
+            transition: background 0.2s ease;
+            user-select: none;
+        }
+        .category-header:hover { background: #f8fafc; }
+        .category-header-left {
+            display: flex;
+            align-items: center;
+            gap: var(--space-3);
+        }
+        .category-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+        .category-icon.sensors { background: rgba(34, 197, 94, 0.1); }
+        .category-icon.display { background: rgba(59, 130, 246, 0.1); }
+        .category-icon.comm { background: rgba(139, 92, 246, 0.1); }
+        .category-icon.power { background: rgba(239, 68, 68, 0.1); }
+        .category-icon.storage { background: rgba(245, 158, 11, 0.1); }
+        .category-icon.actuator { background: rgba(236, 72, 153, 0.1); }
+        .category-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .category-count {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            font-weight: 500;
+        }
+        .category-arrow {
+            font-size: 14px;
+            color: var(--text-tertiary);
+            transition: transform 0.3s ease;
+        }
+        .module-category.expanded .category-arrow { transform: rotate(180deg); }
+        .category-body {
+            display: none;
+            padding: 0 var(--space-5) var(--space-5);
+        }
+        .module-category.expanded .category-body { display: block; }
+        .module-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--space-3);
+        }
+        .module-card {
+            display: flex;
+            align-items: flex-start;
+            gap: var(--space-3);
+            padding: var(--space-4);
+            border: 1.5px solid #eef1f5;
+            border-radius: 12px;
+            background: #fafbfc;
+            transition: all 0.25s ease;
+            cursor: default;
+        }
+        .module-card:hover {
+            border-color: #dde2e8;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+        .module-card.hidden { display: none; }
+        .module-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .module-info { flex: 1; min-width: 0; }
+        .module-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+        .module-desc {
+            font-size: 11px;
+            color: var(--text-tertiary);
+            margin-bottom: 4px;
+            line-height: 1.4;
+        }
+        .module-tags {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .module-tag {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: rgba(59, 130, 246, 0.08);
+            color: #3b82f6;
+        }
+        .module-tag.voltage { background: rgba(239, 68, 68, 0.08); color: #dc2626; }
+        .module-tag.price { background: rgba(34, 197, 94, 0.08); color: #16a34a; }
+
+        /* Category left-border accent */
+        .module-category[data-cat="sensors"] { border-left: 4px solid #22c55e; }
+        .module-category[data-cat="display"] { border-left: 4px solid #3b82f6; }
+        .module-category[data-cat="comm"] { border-left: 4px solid #8b5cf6; }
+        .module-category[data-cat="power"] { border-left: 4px solid #ef4444; }
+        .module-category[data-cat="storage"] { border-left: 4px solid #f59e0b; }
+        .module-category[data-cat="actuator"] { border-left: 4px solid #ec4899; }
+
+        /* --- AI Button & Recommendation --- */
+        .ai-section {
+            margin-top: var(--space-6);
+            text-align: center;
+        }
+        .ai-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-3);
+            padding: 16px 40px;
+            font-size: 16px;
+            font-weight: 700;
+            border: none;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #a855f7 100%);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.35);
+            position: relative;
+            overflow: hidden;
+        }
+        .ai-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, transparent 50%);
+            pointer-events: none;
+        }
+        .ai-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(99, 102, 241, 0.45);
+        }
+        .ai-btn:active {
+            transform: translateY(0);
+        }
+        .ai-btn.loading {
+            pointer-events: none;
+            opacity: 0.9;
+        }
+        .ai-btn .ai-icon {
+            font-size: 20px;
+            animation: sparkleRotate 3s linear infinite;
+            display: inline-block;
+        }
+        .ai-btn .ai-spinner {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 2.5px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+        .ai-btn.loading .ai-icon { display: none; }
+        .ai-btn.loading .ai-spinner { display: block; }
+
+        /* AI Recommendation Card */
+        .ai-recommendation {
+            margin-top: var(--space-6);
+            background: linear-gradient(135deg, #3b82f6 0%, #6366f1 40%, #8b5cf6 70%, #a855f7 100%);
+            border-radius: 20px;
+            padding: var(--space-8);
+            color: white;
+            position: relative;
+            overflow: hidden;
+            animation: slideUp 0.5s ease-out both;
+            box-shadow: 0 8px 40px rgba(99, 102, 241, 0.3);
+        }
+        .ai-recommendation::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .ai-recommendation::after {
+            content: '';
+            position: absolute;
+            bottom: -30%;
+            left: -10%;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .ai-rec-header {
+            display: flex;
+            align-items: center;
+            gap: var(--space-3);
+            margin-bottom: var(--space-6);
+            position: relative;
+            z-index: 1;
+        }
+        .ai-rec-sparkle {
+            font-size: 28px;
+            animation: sparkleRotate 2s linear infinite;
+            display: inline-block;
+        }
+        .ai-rec-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+        .ai-rec-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-5);
+            position: relative;
+            z-index: 1;
+        }
+        .ai-rec-mcu {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 14px;
+            padding: var(--space-5);
+        }
+        .ai-rec-mcu-label {
+            font-size: 12px;
+            font-weight: 600;
+            opacity: 0.8;
+            margin-bottom: var(--space-2);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .ai-rec-mcu-name {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: var(--space-2);
+        }
+        .ai-rec-mcu-reason {
+            font-size: 12px;
+            opacity: 0.85;
+            line-height: 1.5;
+        }
+        .ai-rec-peripherals {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 14px;
+            padding: var(--space-5);
+        }
+        .ai-rec-peripherals-label {
+            font-size: 12px;
+            font-weight: 600;
+            opacity: 0.8;
+            margin-bottom: var(--space-3);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .ai-periph-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+            padding: 6px 0;
+            font-size: 13px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .ai-periph-item:last-child { border-bottom: none; }
+        .ai-periph-check {
+            width: 18px;
+            height: 18px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            flex-shrink: 0;
+        }
+        .ai-rec-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: var(--space-6);
+            padding-top: var(--space-5);
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+            position: relative;
+            z-index: 1;
+        }
+        .ai-rec-stats {
+            display: flex;
+            gap: var(--space-6);
+        }
+        .ai-rec-stat {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .ai-rec-stat-label {
+            font-size: 11px;
+            opacity: 0.7;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .ai-rec-stat-value {
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .ai-apply-btn {
+            padding: 12px 32px;
+            font-size: 14px;
+            font-weight: 700;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        .ai-apply-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+            border-color: rgba(255, 255, 255, 0.6);
+            transform: translateY(-1px);
+        }
+
+        /* --- No Results --- */
+        .no-results {
+            text-align: center;
+            padding: var(--space-8);
+            color: var(--text-tertiary);
+            font-size: 14px;
+            display: none;
+        }
+        .no-results.visible { display: block; }
+        .no-results-icon { font-size: 36px; margin-bottom: var(--space-3); opacity: 0.5; }
+
+        /* --- Responsive --- */
+        @media (max-width: 768px) {
+            .mcu-grid { grid-template-columns: repeat(2, 1fr); }
+            .module-grid { grid-template-columns: 1fr; }
+            .ai-rec-grid { grid-template-columns: 1fr; }
+            .ai-rec-footer { flex-direction: column; gap: var(--space-4); align-items: flex-start; }
+            .ai-rec-stats { gap: var(--space-4); }
+        }
+        @media (max-width: 480px) {
+            .mcu-grid { grid-template-columns: 1fr; }
+            .ai-btn { width: 100%; justify-content: center; }
+        }
+    </style>
+
+    <!-- Responsive -->
+    <style>
+        @media (max-width: 1024px) {
+            .sidebar { width: 200px; }
+            .main-content { margin-left: 200px; }
+        }
+        @media (max-width: 768px) {
+            .sidebar { display: none; width: 260px; z-index: 200; box-shadow: var(--shadow-lg); }
+            body.sidebar-open .sidebar { display: flex; }
+            body.sidebar-open .sidebar-overlay {
+                display: block; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+                background: rgba(0, 0, 0, 0.4); z-index: 150;
+            }
+            .main-content { margin-left: 0; }
+            .hamburger-btn { display: flex; }
+            .top-bar { padding: 0 var(--space-3); }
+            .form-grid { grid-template-columns: 1fr; }
+            .solutions { grid-template-columns: 1fr; }
+            .steps { overflow-x: auto; white-space: nowrap; padding: 0 var(--space-2); }
+            .step-line { width: 40px; }
+        }
+        @media (max-width: 480px) {
+            .page-content { padding: 12px; }
+            .form-body { padding: var(--space-5); }
+            .form-title { font-size: 16px; padding: var(--space-4) var(--space-5); }
+            .form-label { font-size: 13px; }
+            .solution-name { font-size: 14px; }
+            .solution-spec { font-size: 12px; }
+            .solution-cost .price { font-size: 20px; }
+            .tag-input-wrap { overflow-x: auto; flex-wrap: nowrap; }
+            .step-label { font-size: 11px; }
+            .step-number { width: 34px; height: 34px; font-size: 13px; }
+            .step-line { width: 28px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-layout">
+        <div class="sidebar-overlay"></div>
+        <aside class="sidebar">
+            <div class="sidebar-logo"><div class="logo-icon">⚡</div><span class="logo-text">嵌入式开发平台</span></div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">工作台</div>
+                    <a href="projects.html" class="nav-item"><span class="icon">📁</span><span>我的项目</span></a>
+                    <a href="requirement.html" class="nav-item active"><span class="icon">📝</span><span>新建项目</span></a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">开发工具</div>
+                    <a href="selection.html" class="nav-item"><span class="icon">🔧</span><span>器件选型</span></a>
+                    <a href="pinout.html" class="nav-item"><span class="icon">🔌</span><span>引脚分配</span></a>
+                    <a href="schematic.html" class="nav-item"><span class="icon">📐</span><span>原理图</span></a>
+                    <a href="code-editor.html" class="nav-item"><span class="icon">💻</span><span>代码编辑</span></a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">其他</div>
+                    <a href="reverse.html" class="nav-item"><span class="icon">🔄</span><span>逆向重构</span></a>
+                </div>
+            </nav>
+            <div class="sidebar-footer"><div class="user-info"><div class="user-avatar">张</div><div class="user-details"><div class="user-name">张工</div><div class="user-plan">专业版</div></div></div></div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-bar">
+                <div style="display:flex; align-items:center; gap:var(--space-2);">
+                    <button class="hamburger-btn" aria-label="Toggle sidebar">☰</button>
+                    <div class="breadcrumb"><a href="projects.html">我的项目</a><span>/</span><span class="current">新建项目</span></div>
+                </div>
+                <div class="top-bar-right"><button class="icon-btn" onclick="toggleTheme()" id="themeBtn">🌙</button></div>
+            </header>
+
+            <div class="page-content page-enter">
+                <h1 class="page-title">新建项目</h1>
+
+                <!-- Step Indicator -->
+                <div class="steps">
+                    <div class="step done">
+                        <div class="step-number">✓</div>
+                        <span class="step-label">填写需求</span>
+                    </div>
+                    <div class="step-line"></div>
+                    <div class="step active">
+                        <div class="step-number">2</div>
+                        <span class="step-label">选择方案</span>
+                    </div>
+                    <div class="step-line active-line"></div>
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <span class="step-label">确认创建</span>
+                    </div>
+                </div>
+
+                <!-- Project Requirements Form -->
+                <div class="form-card animate-slide-up">
+                    <div class="form-title">📝 项目需求</div>
+                    <div class="form-body">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">项目名称 <span class="required">*</span></label>
+                                <input type="text" class="input-enhanced" placeholder="例如：智能温湿度监控系统" value="WiFi气象站">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">MCU类型 <span class="required">*</span></label>
+                                <select class="select-enhanced">
+                                    <option>请选择MCU系列</option>
+                                    <option selected>STM32</option>
+                                    <option>ESP32</option>
+                                    <option>8051</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">供电电压 <span class="required">*</span></label>
+                                <select class="select-enhanced">
+                                    <option>3.3V</option>
+                                    <option selected>5V</option>
+                                    <option>12V</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">成本预算</label>
+                                <select class="select-enhanced">
+                                    <option>30元以内</option>
+                                    <option selected>50元以内</option>
+                                    <option>100元以内</option>
+                                    <option>不限</option>
+                                </select>
+                            </div>
+                            <div class="form-group full">
+                                <label class="form-label">功能需求 <span class="required">*</span></label>
+                                <div class="tag-input-wrap">
+                                    <span class="tag-pill tag-blue">温湿度检测 (DHT11) <span class="tag-remove" title="移除">×</span></span>
+                                    <span class="tag-pill tag-green">OLED显示 <span class="tag-remove" title="移除">×</span></span>
+                                    <span class="tag-pill tag-purple">WiFi上传 <span class="tag-remove" title="移除">×</span></span>
+                                    <input type="text" placeholder="输入功能后按回车添加...">
+                                </div>
+                                <span class="form-hint">按回车添加功能点，点击 × 移除</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recommended Solutions -->
+                <div class="form-card animate-slide-up">
+                    <div class="form-title">🎯 推荐方案 <span class="tag-pill tag-orange" style="margin-left: 8px; font-size: 11px; padding: 3px 10px;">AI 推荐</span></div>
+                    <div class="form-body">
+                        <div class="solutions">
+                            <!-- Solution 1 - Recommended -->
+                            <div class="solution-card selected tier-recommend animate-fade-in">
+                                <span class="recommend-badge"><span class="sparkle">✨</span> 推荐</span>
+                                <div class="solution-name">方案一：ESP32 + DHT11 + OLED</div>
+                                <div class="solution-specs">
+                                    <div class="solution-spec"><span class="label">MCU</span> ESP32-WROOM-32</div>
+                                    <div class="solution-spec"><span class="label">传感器</span> DHT11 温湿度</div>
+                                    <div class="solution-spec"><span class="label">显示</span> 0.96寸 OLED (I2C)</div>
+                                    <div class="solution-spec"><span class="label">WiFi</span> 内置 2.4GHz</div>
+                                </div>
+                                <div class="solution-footer">
+                                    <div class="solution-cost">
+                                        <span class="price"><span class="price-bg">¥28</span></span>
+                                        <span class="unit">预估成本</span>
+                                    </div>
+                                    <div class="difficulty-meter">
+                                        <div class="difficulty-bar-track"><div class="difficulty-bar-fill easy"></div></div>
+                                        <span class="difficulty-label">难度 ★☆☆ 入门</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Solution 2 - Standard -->
+                            <div class="solution-card tier-standard animate-fade-in">
+                                <div class="solution-name">方案二：STM32F103 + ESP8266 + DHT11</div>
+                                <div class="solution-specs">
+                                    <div class="solution-spec"><span class="label">MCU</span> STM32F103C8T6</div>
+                                    <div class="solution-spec"><span class="label">WiFi</span> ESP8266模块</div>
+                                    <div class="solution-spec"><span class="label">传感器</span> DHT11 温湿度</div>
+                                    <div class="solution-spec"><span class="label">显示</span> 0.96寸 OLED (I2C)</div>
+                                </div>
+                                <div class="solution-footer">
+                                    <div class="solution-cost">
+                                        <span class="price"><span class="price-bg">¥35</span></span>
+                                        <span class="unit">预估成本</span>
+                                    </div>
+                                    <div class="difficulty-meter">
+                                        <div class="difficulty-bar-track"><div class="difficulty-bar-fill medium"></div></div>
+                                        <span class="difficulty-label">难度 ★★☆ 中等</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ============================================================
+                     COMPONENT LIBRARY SECTION
+                     ============================================================ -->
+                <div class="form-card animate-slide-up" id="componentLibrary">
+                    <div class="form-title">📦 器件库 <span class="tag-pill tag-blue" style="margin-left: 8px; font-size: 11px; padding: 3px 10px;">完整库</span></div>
+                    <div class="form-body">
+
+                        <!-- Global Search -->
+                        <div class="comp-search-bar">
+                            <input type="text" id="compSearch" placeholder="搜索器件名称、接口、型号...">
+                        </div>
+
+                        <!-- ===== MCU Selection Grid ===== -->
+                        <h3 style="font-size:16px; font-weight:600; color:var(--text-primary); margin-bottom:var(--space-4);">🧠 MCU 选型</h3>
+
+                        <!-- Filter Tabs -->
+                        <div class="filter-tabs" id="mcuFilterTabs">
+                            <button class="filter-tab active" data-filter="all">全部</button>
+                            <button class="filter-tab" data-filter="stm32">STM32</button>
+                            <button class="filter-tab" data-filter="esp32">ESP32</button>
+                            <button class="filter-tab" data-filter="a051">8051</button>
+                        </div>
+
+                        <!-- MCU Grid -->
+                        <div class="mcu-grid" id="mcuGrid">
+                            <!-- STM32 Series -->
+                            <div class="mcu-card" data-series="stm32" data-name="STM32F103C8T6" onclick="toggleMcuSelect(this)">
+                                <span class="mcu-series-badge stm32">STM32</span>
+                                <div class="mcu-name">STM32F103C8T6</div>
+                                <div class="mcu-specs">
+                                    <div class="mcu-spec"><span class="spec-label">封装</span><span class="spec-value">LQFP48</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">Flash</span><span class="spec-value">64 KB</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">RAM</span><span class="spec-value">20 KB</span></div>
+                                </div>
+                                <div class="mcu-footer">
+                                    <span class="mcu-price"><span class="currency">¥</span>8.5</span>
+                                    <span class="difficulty-badge easy">入门</span>
+                                </div>
+                            </div>
+
+                            <div class="mcu-card" data-series="stm32" data-name="STM32F103RCT6" onclick="toggleMcuSelect(this)">
+                                <span class="mcu-series-badge stm32">STM32</span>
+                                <div class="mcu-name">STM32F103RCT6</div>
+                                <div class="mcu-specs">
+                                    <div class="mcu-spec"><span class="spec-label">封装</span><span class="spec-value">LQFP64</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">Flash</span><span class="spec-value">256 KB</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">RAM</span><span class="spec-value">48 KB</span></div>
+                                </div>
+                                <div class="mcu-footer">
+                                    <span class="mcu-price"><span class="currency">¥</span>15</span>
+                                    <span class="difficulty-badge easy">入门</span>
+                                </div>
+                            </div>
+
+                            <div class="mcu-card" data-series="stm32" data-name="STM32F407VET6" onclick="toggleMcuSelect(this)">
+                                <span class="mcu-series-badge stm32">STM32</span>
+                                <div class="mcu-name">STM32F407VET6</div>
+                                <div class="mcu-specs">
+                                    <div class="mcu-spec"><span class="spec-label">封装</span><span class="spec-value">LQFP100</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">Flash</span><span class="spec-value">512 KB</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">RAM</span><span class="spec-value">192 KB</span></div>
+                                </div>
+                                <div class="mcu-footer">
+                                    <span class="mcu-price"><span class="currency">¥</span>28</span>
+                                    <span class="difficulty-badge medium">中等</span>
+                                </div>
+                            </div>
+
+                            <div class="mcu-card" data-series="stm32" data-name="STM32F429BIT6" onclick="toggleMcuSelect(this)">
+                                <span class="mcu-series-badge stm32">STM32</span>
+                                <div class="mcu-name">STM32F429BIT6</div>
+                                <div class="mcu-specs">
+                                    <div class="mcu-spec"><span class="spec-label">封装</span><span class="spec-value">LQFP176</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">Flash</span><span class="spec-value">2 MB</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">RAM</span><span class="spec-value">256 KB</span></div>
+                                </div>
+                                <div class="mcu-footer">
+                                    <span class="mcu-price"><span class="currency">¥</span>45</span>
+                                    <span class="difficulty-badge hard">进阶</span>
+                                </div>
+                            </div>
+
+                            <div class="mcu-card" data-series="stm32" data-name="STM32H743VIT6" onclick="toggleMcuSelect(this)">
+                                <span class="mcu-series-badge stm32">STM32</span>
+                                <div class="mcu-name">STM32H743VIT6</div>
+                                <div class="mcu-specs">
+                                    <div class="mcu-spec"><span class="spec-label">封装</span><span class="spec-value">LQFP100</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">Flash</span><span class="spec-value">2 MB</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">RAM</span><span class="spec-value">1 MB</span></div>
+                                </div>
+                                <div class="mcu-footer">
+                                    <span class="mcu-price"><span class="currency">¥</span>68</span>
+                                    <span class="difficulty-badge hard">进阶</span>
+                                </div>
+                            </div>
+
+                            <!-- ESP32 Series -->
+                            <div class="mcu-card" data-series="esp32" data-name="ESP32-WROOM-32" onclick="toggleMcuSelect(this)">
+                                <span class="mcu-series-badge esp32">ESP32</span>
+                                <div class="mcu-name">ESP32-WROOM-32</div>
+                                <div class="mcu-specs">
+                                    <div class="mcu-spec"><span class="spec-label">封装</span><span class="spec-value">Module</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">Flash</span><span class="spec-value">4 MB</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">RAM</span><span class="spec-value">520 KB</span></div>
+                                </div>
+                                <div class="mcu-footer">
+                                    <span class="mcu-price"><span class="currency">¥</span>12</span>
+                                    <span class="difficulty-badge easy">入门</span>
+                                </div>
+                            </div>
+
+                            <div class="mcu-card" data-series="esp32" data-name="ESP32-S3-WROOM-1" onclick="toggleMcuSelect(this)">
+                                <span class="mcu-series-badge esp32">ESP32</span>
+                                <div class="mcu-name">ESP32-S3-WROOM-1</div>
+                                <div class="mcu-specs">
+                                    <div class="mcu-spec"><span class="spec-label">封装</span><span class="spec-value">Module</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">Flash</span><span class="spec-value">8 MB</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">RAM</span><span class="spec-value">512 KB</span></div>
+                                </div>
+                                <div class="mcu-footer">
+                                    <span class="mcu-price"><span class="currency">¥</span>16</span>
+                                    <span class="difficulty-badge easy">入门</span>
+                                </div>
+                            </div>
+
+                            <div class="mcu-card" data-series="esp32" data-name="ESP32-C3-MINI-1" onclick="toggleMcuSelect(this)">
+                                <span class="mcu-series-badge esp32">ESP32</span>
+                                <div class="mcu-name">ESP32-C3-MINI-1</div>
+                                <div class="mcu-specs">
+                                    <div class="mcu-spec"><span class="spec-label">封装</span><span class="spec-value">Module</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">Flash</span><span class="spec-value">4 MB</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">RAM</span><span class="spec-value">400 KB</span></div>
+                                </div>
+                                <div class="mcu-footer">
+                                    <span class="mcu-price"><span class="currency">¥</span>8</span>
+                                    <span class="difficulty-badge easy">入门</span>
+                                </div>
+                            </div>
+
+                            <!-- 8051 Series -->
+                            <div class="mcu-card" data-series="a051" data-name="STC89C52RC" onclick="toggleMcuSelect(this)">
+                                <span class="mcu-series-badge a051">8051</span>
+                                <div class="mcu-name">STC89C52RC</div>
+                                <div class="mcu-specs">
+                                    <div class="mcu-spec"><span class="spec-label">封装</span><span class="spec-value">DIP40</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">Flash</span><span class="spec-value">8 KB</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">RAM</span><span class="spec-value">512 B</span></div>
+                                </div>
+                                <div class="mcu-footer">
+                                    <span class="mcu-price"><span class="currency">¥</span>3.5</span>
+                                    <span class="difficulty-badge easy">入门</span>
+                                </div>
+                            </div>
+
+                            <div class="mcu-card" data-series="a051" data-name="STC12C5A60S2" onclick="toggleMcuSelect(this)">
+                                <span class="mcu-series-badge a051">8051</span>
+                                <div class="mcu-name">STC12C5A60S2</div>
+                                <div class="mcu-specs">
+                                    <div class="mcu-spec"><span class="spec-label">封装</span><span class="spec-value">DIP40</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">Flash</span><span class="spec-value">60 KB</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">RAM</span><span class="spec-value">1 KB</span></div>
+                                </div>
+                                <div class="mcu-footer">
+                                    <span class="mcu-price"><span class="currency">¥</span>5</span>
+                                    <span class="difficulty-badge medium">中等</span>
+                                </div>
+                            </div>
+
+                            <div class="mcu-card" data-series="a051" data-name="CH552T" onclick="toggleMcuSelect(this)">
+                                <span class="mcu-series-badge a051">8051</span>
+                                <div class="mcu-name">CH552T</div>
+                                <div class="mcu-specs">
+                                    <div class="mcu-spec"><span class="spec-label">封装</span><span class="spec-value">SOP28</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">Flash</span><span class="spec-value">16 KB</span></div>
+                                    <div class="mcu-spec"><span class="spec-label">RAM</span><span class="spec-value">1.2 KB</span></div>
+                                </div>
+                                <div class="mcu-footer">
+                                    <span class="mcu-price"><span class="currency">¥</span>4</span>
+                                    <span class="difficulty-badge medium">中等</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- MCU Comparison Table (hidden by default) -->
+                        <div class="comparison-section" id="mcuComparison" style="display:none;">
+                            <div class="comparison-title">📊 MCU 对比表 <span style="font-size:12px; color:var(--text-tertiary); font-weight:400;">(已选 <span id="compareCount">0</span> 项)</span></div>
+                            <div style="overflow-x:auto;">
+                                <table class="comparison-table" id="comparisonTable">
+                                    <thead>
+                                        <tr>
+                                            <th>参数</th>
+                                            <!-- Dynamic columns added by JS -->
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- Dynamic rows added by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="no-results" id="mcuNoResults">
+                            <div class="no-results-icon">🔍</div>
+                            <div>未找到匹配的MCU</div>
+                        </div>
+
+                        <!-- ===== Peripheral Module Library ===== -->
+                        <h3 style="font-size:16px; font-weight:600; color:var(--text-primary); margin: var(--space-8) 0 var(--space-4);">🔌 外设模块库</h3>
+
+                        <!-- Sensors -->
+                        <div class="module-category expanded" data-cat="sensors">
+                            <div class="category-header" onclick="toggleCategory(this)">
+                                <div class="category-header-left">
+                                    <div class="category-icon sensors">📡</div>
+                                    <div>
+                                        <div class="category-name">传感器 Sensors</div>
+                                        <div class="category-count">8 个模块</div>
+                                    </div>
+                                </div>
+                                <span class="category-arrow">▼</span>
+                            </div>
+                            <div class="category-body">
+                                <div class="module-grid">
+                                    <div class="module-card" data-name="DHT11">
+                                        <div class="module-icon" style="background:rgba(34,197,94,0.1);">🌡</div>
+                                        <div class="module-info">
+                                            <div class="module-name">DHT11</div>
+                                            <div class="module-desc">数字温湿度传感器，单总线协议</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">GPIO</span>
+                                                <span class="module-tag voltage">3.3-5V</span>
+                                                <span class="module-tag price">¥3</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="DHT22">
+                                        <div class="module-icon" style="background:rgba(34,197,94,0.1);">🌡</div>
+                                        <div class="module-info">
+                                            <div class="module-name">DHT22</div>
+                                            <div class="module-desc">高精度温湿度传感器，0.1度精度</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">GPIO</span>
+                                                <span class="module-tag voltage">3.3-5V</span>
+                                                <span class="module-tag price">¥12</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="DS18B20">
+                                        <div class="module-icon" style="background:rgba(34,197,94,0.1);">🌡</div>
+                                        <div class="module-info">
+                                            <div class="module-name">DS18B20</div>
+                                            <div class="module-desc">数字温度传感器，防水探头可选</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">GPIO</span>
+                                                <span class="module-tag voltage">3.0-5.5V</span>
+                                                <span class="module-tag price">¥4</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="BMP280">
+                                        <div class="module-icon" style="background:rgba(34,197,94,0.1);">📊</div>
+                                        <div class="module-info">
+                                            <div class="module-name">BMP280</div>
+                                            <div class="module-desc">气压温度传感器，高精度大气压测量</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">I2C/SPI</span>
+                                                <span class="module-tag voltage">1.71-3.6V</span>
+                                                <span class="module-tag price">¥6</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="MPU6050">
+                                        <div class="module-icon" style="background:rgba(34,197,94,0.1);">📐</div>
+                                        <div class="module-info">
+                                            <div class="module-name">MPU6050</div>
+                                            <div class="module-desc">六轴陀螺仪加速度计，姿态检测</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">I2C</span>
+                                                <span class="module-tag voltage">3.3V</span>
+                                                <span class="module-tag price">¥8</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="HC-SR04">
+                                        <div class="module-icon" style="background:rgba(34,197,94,0.1);">📏</div>
+                                        <div class="module-info">
+                                            <div class="module-name">HC-SR04</div>
+                                            <div class="module-desc">超声波测距模块，2cm-400cm</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">GPIO</span>
+                                                <span class="module-tag voltage">5V</span>
+                                                <span class="module-tag price">¥3</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="MQ-2">
+                                        <div class="module-icon" style="background:rgba(34,197,94,0.1);">🔥</div>
+                                        <div class="module-info">
+                                            <div class="module-name">MQ-2</div>
+                                            <div class="module-desc">烟雾可燃气体传感器，模拟输出</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">ADC/GPIO</span>
+                                                <span class="module-tag voltage">5V</span>
+                                                <span class="module-tag price">¥5</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="BH1750">
+                                        <div class="module-icon" style="background:rgba(34,197,94,0.1);">💡</div>
+                                        <div class="module-info">
+                                            <div class="module-name">BH1750</div>
+                                            <div class="module-desc">数字光照强度传感器，I2C接口</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">I2C</span>
+                                                <span class="module-tag voltage">3.3V</span>
+                                                <span class="module-tag price">¥5</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Display -->
+                        <div class="module-category" data-cat="display">
+                            <div class="category-header" onclick="toggleCategory(this)">
+                                <div class="category-header-left">
+                                    <div class="category-icon display">🖥</div>
+                                    <div>
+                                        <div class="category-name">显示 Display</div>
+                                        <div class="category-count">4 个模块</div>
+                                    </div>
+                                </div>
+                                <span class="category-arrow">▼</span>
+                            </div>
+                            <div class="category-body">
+                                <div class="module-grid">
+                                    <div class="module-card" data-name="SSD1306 OLED">
+                                        <div class="module-icon" style="background:rgba(59,130,246,0.1);">📺</div>
+                                        <div class="module-info">
+                                            <div class="module-name">SSD1306 OLED 0.96"</div>
+                                            <div class="module-desc">128x64像素，I2C/SPI，低功耗</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">I2C/SPI</span>
+                                                <span class="module-tag voltage">3.3V</span>
+                                                <span class="module-tag price">¥8</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="ST7735 TFT">
+                                        <div class="module-icon" style="background:rgba(59,130,246,0.1);">📺</div>
+                                        <div class="module-info">
+                                            <div class="module-name">ST7735 TFT 1.8"</div>
+                                            <div class="module-desc">128x160像素，彩色TFT，SPI接口</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">SPI</span>
+                                                <span class="module-tag voltage">3.3V</span>
+                                                <span class="module-tag price">¥12</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="ILI9341 TFT">
+                                        <div class="module-icon" style="background:rgba(59,130,246,0.1);">📺</div>
+                                        <div class="module-info">
+                                            <div class="module-name">ILI9341 TFT 2.8"</div>
+                                            <div class="module-desc">320x240像素，触摸屏可选，SPI并口</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">SPI/8080</span>
+                                                <span class="module-tag voltage">3.3V</span>
+                                                <span class="module-tag price">¥22</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="TM1637">
+                                        <div class="module-icon" style="background:rgba(59,130,246,0.1);">🔢</div>
+                                        <div class="module-info">
+                                            <div class="module-name">TM1637 4-digit</div>
+                                            <div class="module-desc">4位数码管驱动，简易时钟显示</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">GPIO</span>
+                                                <span class="module-tag voltage">5V</span>
+                                                <span class="module-tag price">¥4</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Communication -->
+                        <div class="module-category" data-cat="comm">
+                            <div class="category-header" onclick="toggleCategory(this)">
+                                <div class="category-header-left">
+                                    <div class="category-icon comm">📶</div>
+                                    <div>
+                                        <div class="category-name">通信 Communication</div>
+                                        <div class="category-count">5 个模块</div>
+                                    </div>
+                                </div>
+                                <span class="category-arrow">▼</span>
+                            </div>
+                            <div class="category-body">
+                                <div class="module-grid">
+                                    <div class="module-card" data-name="ESP8266-01S">
+                                        <div class="module-icon" style="background:rgba(139,92,246,0.1);">📶</div>
+                                        <div class="module-info">
+                                            <div class="module-name">ESP8266-01S</div>
+                                            <div class="module-desc">WiFi模块，AT指令控制，UART接口</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">UART</span>
+                                                <span class="module-tag voltage">3.3V</span>
+                                                <span class="module-tag price">¥6</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="HC-05 Bluetooth">
+                                        <div class="module-icon" style="background:rgba(139,92,246,0.1);">🔵</div>
+                                        <div class="module-info">
+                                            <div class="module-name">HC-05 Bluetooth</div>
+                                            <div class="module-desc">蓝牙透传模块，SPP协议</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">UART</span>
+                                                <span class="module-tag voltage">3.3-5V</span>
+                                                <span class="module-tag price">¥15</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="NRF24L01">
+                                        <div class="module-icon" style="background:rgba(139,92,246,0.1);">📡</div>
+                                        <div class="module-info">
+                                            <div class="module-name">NRF24L01</div>
+                                            <div class="module-desc">2.4GHz无线收发，1Mbps，低功耗</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">SPI</span>
+                                                <span class="module-tag voltage">3.3V</span>
+                                                <span class="module-tag price">¥5</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="SIM800L">
+                                        <div class="module-icon" style="background:rgba(139,92,246,0.1);">📱</div>
+                                        <div class="module-info">
+                                            <div class="module-name">SIM800L</div>
+                                            <div class="module-desc">GSM/GPRS模块，打电话发短信</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">UART</span>
+                                                <span class="module-tag voltage">3.7-4.2V</span>
+                                                <span class="module-tag price">¥18</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="RC522 RFID">
+                                        <div class="module-icon" style="background:rgba(139,92,246,0.1);">💳</div>
+                                        <div class="module-info">
+                                            <div class="module-name">RC522 RFID</div>
+                                            <div class="module-desc">13.56MHz RFID读写模块</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">SPI</span>
+                                                <span class="module-tag voltage">3.3V</span>
+                                                <span class="module-tag price">¥8</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Power -->
+                        <div class="module-category" data-cat="power">
+                            <div class="category-header" onclick="toggleCategory(this)">
+                                <div class="category-header-left">
+                                    <div class="category-icon power">⚡</div>
+                                    <div>
+                                        <div class="category-name">电源 Power</div>
+                                        <div class="category-count">5 个模块</div>
+                                    </div>
+                                </div>
+                                <span class="category-arrow">▼</span>
+                            </div>
+                            <div class="category-body">
+                                <div class="module-grid">
+                                    <div class="module-card" data-name="AMS1117-3.3">
+                                        <div class="module-icon" style="background:rgba(239,68,68,0.1);">🔋</div>
+                                        <div class="module-info">
+                                            <div class="module-name">AMS1117-3.3</div>
+                                            <div class="module-desc">3.3V线性稳压，1A输出</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">LDO</span>
+                                                <span class="module-tag voltage">4.5-12V→3.3V</span>
+                                                <span class="module-tag price">¥0.5</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="LM7805">
+                                        <div class="module-icon" style="background:rgba(239,68,68,0.1);">🔋</div>
+                                        <div class="module-info">
+                                            <div class="module-name">LM7805</div>
+                                            <div class="module-desc">5V线性稳压，1.5A输出</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">LDO</span>
+                                                <span class="module-tag voltage">7-35V→5V</span>
+                                                <span class="module-tag price">¥1</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="TP4056">
+                                        <div class="module-icon" style="background:rgba(239,68,68,0.1);">🔌</div>
+                                        <div class="module-info">
+                                            <div class="module-name">TP4056</div>
+                                            <div class="module-desc">锂电池充电管理，Micro-USB接口</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">充电IC</span>
+                                                <span class="module-tag voltage">5V→4.2V</span>
+                                                <span class="module-tag price">¥1.5</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="XL4015">
+                                        <div class="module-icon" style="background:rgba(239,68,68,0.1);">⚡</div>
+                                        <div class="module-info">
+                                            <div class="module-name">XL4015</div>
+                                            <div class="module-desc">DC-DC降压模块，5A大电流</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">Buck</span>
+                                                <span class="module-tag voltage">8-40V→1.25-35V</span>
+                                                <span class="module-tag price">¥5</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="INA219">
+                                        <div class="module-icon" style="background:rgba(239,68,68,0.1);">📊</div>
+                                        <div class="module-info">
+                                            <div class="module-name">INA219</div>
+                                            <div class="module-desc">电流电压功率监测模块</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">I2C</span>
+                                                <span class="module-tag voltage">3-5.5V</span>
+                                                <span class="module-tag price">¥6</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Storage -->
+                        <div class="module-category" data-cat="storage">
+                            <div class="category-header" onclick="toggleCategory(this)">
+                                <div class="category-header-left">
+                                    <div class="category-icon storage">💾</div>
+                                    <div>
+                                        <div class="category-name">存储 Storage</div>
+                                        <div class="category-count">3 个模块</div>
+                                    </div>
+                                </div>
+                                <span class="category-arrow">▼</span>
+                            </div>
+                            <div class="category-body">
+                                <div class="module-grid">
+                                    <div class="module-card" data-name="AT24C02">
+                                        <div class="module-icon" style="background:rgba(245,158,11,0.1);">💾</div>
+                                        <div class="module-info">
+                                            <div class="module-name">AT24C02</div>
+                                            <div class="module-desc">2Kbit EEPROM，掉电保存数据</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">I2C</span>
+                                                <span class="module-tag voltage">1.8-5.5V</span>
+                                                <span class="module-tag price">¥1</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="W25Q64">
+                                        <div class="module-icon" style="background:rgba(245,158,11,0.1);">💾</div>
+                                        <div class="module-info">
+                                            <div class="module-name">W25Q64</div>
+                                            <div class="module-desc">64Mbit Flash，高速SPI读写</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">SPI</span>
+                                                <span class="module-tag voltage">2.7-3.6V</span>
+                                                <span class="module-tag price">¥3</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="SD Card Module">
+                                        <div class="module-icon" style="background:rgba(245,158,11,0.1);">💿</div>
+                                        <div class="module-info">
+                                            <div class="module-name">SD Card Module</div>
+                                            <div class="module-desc">MicroSD读写模块，支持FAT32</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">SPI/SDIO</span>
+                                                <span class="module-tag voltage">3.3/5V</span>
+                                                <span class="module-tag price">¥4</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Actuators -->
+                        <div class="module-category" data-cat="actuator">
+                            <div class="category-header" onclick="toggleCategory(this)">
+                                <div class="category-header-left">
+                                    <div class="category-icon actuator">⚙</div>
+                                    <div>
+                                        <div class="category-name">执行器 Actuator</div>
+                                        <div class="category-count">4 个模块</div>
+                                    </div>
+                                </div>
+                                <span class="category-arrow">▼</span>
+                            </div>
+                            <div class="category-body">
+                                <div class="module-grid">
+                                    <div class="module-card" data-name="SG90 Servo">
+                                        <div class="module-icon" style="background:rgba(236,72,153,0.1);">🦾</div>
+                                        <div class="module-info">
+                                            <div class="module-name">SG90 Servo</div>
+                                            <div class="module-desc">9g微型舵机，180度旋转</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">PWM</span>
+                                                <span class="module-tag voltage">4.8-6V</span>
+                                                <span class="module-tag price">¥5</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="L298N Motor Driver">
+                                        <div class="module-icon" style="background:rgba(236,72,153,0.1);">🔧</div>
+                                        <div class="module-info">
+                                            <div class="module-name">L298N Motor Driver</div>
+                                            <div class="module-desc">双H桥电机驱动，2A输出</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">PWM/GPIO</span>
+                                                <span class="module-tag voltage">5-35V</span>
+                                                <span class="module-tag price">¥8</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="Relay Module">
+                                        <div class="module-icon" style="background:rgba(236,72,153,0.1);">🔌</div>
+                                        <div class="module-info">
+                                            <div class="module-name">Relay Module</div>
+                                            <div class="module-desc">继电器模块，光耦隔离，5V/3.3V触发</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">GPIO</span>
+                                                <span class="module-tag voltage">5V</span>
+                                                <span class="module-tag price">¥4</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="module-card" data-name="WS2812B LED">
+                                        <div class="module-icon" style="background:rgba(236,72,153,0.1);">🌈</div>
+                                        <div class="module-info">
+                                            <div class="module-name">WS2812B LED</div>
+                                            <div class="module-desc">RGB全彩LED灯带，单线级联控制</div>
+                                            <div class="module-tags">
+                                                <span class="module-tag">GPIO</span>
+                                                <span class="module-tag voltage">5V</span>
+                                                <span class="module-tag price">¥2/颗</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="no-results" id="moduleNoResults">
+                            <div class="no-results-icon">🔍</div>
+                            <div>未找到匹配的模块</div>
+                        </div>
+
+                        <!-- ===== AI Auto-Select Button ===== -->
+                        <div class="ai-section">
+                            <button class="ai-btn" id="aiBtn" onclick="triggerAIRecommendation()">
+                                <span class="ai-icon">✨</span>
+                                <span class="ai-spinner"></span>
+                                <span>AI 智能选型</span>
+                            </button>
+                        </div>
+
+                        <!-- AI Recommendation Result -->
+                        <div class="ai-recommendation" id="aiResult" style="display:none;">
+                            <div class="ai-rec-header">
+                                <span class="ai-rec-sparkle">✨</span>
+                                <span class="ai-rec-title">AI 推荐方案</span>
+                            </div>
+                            <div class="ai-rec-grid">
+                                <div class="ai-rec-mcu">
+                                    <div class="ai-rec-mcu-label">推荐 MCU</div>
+                                    <div class="ai-rec-mcu-name" id="aiRecMcu">ESP32-WROOM-32</div>
+                                    <div class="ai-rec-mcu-reason" id="aiRecMcuReason">内置WiFi和蓝牙，无需外挂通信模块，开发资源丰富，性价比极高，非常适合WiFi气象站项目。</div>
+                                </div>
+                                <div class="ai-rec-peripherals">
+                                    <div class="ai-rec-peripherals-label">推荐外设</div>
+                                    <div id="aiRecPeriphs">
+                                        <div class="ai-periph-item"><span class="ai-periph-check">✓</span> DHT11 温湿度传感器</div>
+                                        <div class="ai-periph-item"><span class="ai-periph-check">✓</span> SSD1306 OLED 0.96" 显示屏</div>
+                                        <div class="ai-periph-item"><span class="ai-periph-check">✓</span> BMP280 气压传感器</div>
+                                        <div class="ai-periph-item"><span class="ai-periph-check">✓</span> BH1750 光照传感器</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="ai-rec-footer">
+                                <div class="ai-rec-stats">
+                                    <div class="ai-rec-stat">
+                                        <span class="ai-rec-stat-label">预估总成本</span>
+                                        <span class="ai-rec-stat-value" id="aiRecCost">¥33</span>
+                                    </div>
+                                    <div class="ai-rec-stat">
+                                        <span class="ai-rec-stat-label">难度评级</span>
+                                        <span class="ai-rec-stat-value" id="aiRecDifficulty">★★☆ 中等</span>
+                                    </div>
+                                    <div class="ai-rec-stat">
+                                        <span class="ai-rec-stat-label">外设数量</span>
+                                        <span class="ai-rec-stat-value" id="aiRecPeriphCount">4 个</span>
+                                    </div>
+                                </div>
+                                <button class="ai-apply-btn" onclick="applyAIRecommendation()">应用推荐</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="form-actions">
+                    <a href="projects.html" class="btn-enhanced btn-secondary-enhanced">取消</a>
+                    <button class="btn-enhanced btn-primary-enhanced" id="createBtn" onclick="handleCreate()">
+                        <span class="btn-text">确认创建项目 →</span>
+                        <span class="btn-spinner"></span>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <button class="theme-toggle" onclick="toggleTheme()"><span id="themeIcon">🌙</span></button>
+
+    <script>
+        /* ===================================================================
+           BASE FUNCTIONALITY
+           =================================================================== */
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const t = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', t);
+            document.getElementById('themeIcon').textContent = t === 'dark' ? '☀️' : '🌙';
+        }
+
+        document.querySelector('.hamburger-btn')?.addEventListener('click', () => {
+            document.body.classList.toggle('sidebar-open');
+        });
+
+        // Tag removal with animation
+        document.querySelectorAll('.tag-remove').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const pill = this.closest('.tag-pill');
+                pill.style.transition = 'opacity 0.2s, transform 0.2s';
+                pill.style.opacity = '0';
+                pill.style.transform = 'scale(0.7)';
+                setTimeout(() => pill.remove(), 200);
+            });
+        });
+
+        // Add tag on Enter
+        const tagInput = document.querySelector('.tag-input-wrap input');
+        if (tagInput) {
+            tagInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && this.value.trim()) {
+                    e.preventDefault();
+                    const colors = ['tag-blue', 'tag-green', 'tag-purple', 'tag-orange'];
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    const pill = document.createElement('span');
+                    pill.className = 'tag-pill ' + color;
+                    pill.innerHTML = this.value.trim() + ' <span class="tag-remove" title="移除">×</span>';
+                    pill.querySelector('.tag-remove').addEventListener('click', function() {
+                        pill.style.transition = 'opacity 0.2s, transform 0.2s';
+                        pill.style.opacity = '0';
+                        pill.style.transform = 'scale(0.7)';
+                        setTimeout(() => pill.remove(), 200);
+                    });
+                    this.parentNode.insertBefore(pill, this);
+                    this.value = '';
+                }
+            });
+        }
+
+        // Create button loading state demo
+        function handleCreate() {
+            const btn = document.getElementById('createBtn');
+            btn.classList.add('loading');
+            setTimeout(() => btn.classList.remove('loading'), 2000);
+        }
+
+        // Solution card selection
+        document.querySelectorAll('.solution-card').forEach(card => {
+            card.addEventListener('click', function() {
+                document.querySelectorAll('.solution-card').forEach(c => c.classList.remove('selected'));
+                this.classList.add('selected');
+            });
+        });
+
+        /* ===================================================================
+           MCU DATA STORE
+           =================================================================== */
+
+        const mcuData = {
+            'STM32F103C8T6': { series: 'stm32', package: 'LQFP48', flash: '64 KB', ram: '20 KB', price: 8.5, difficulty: 'easy', difficultyText: '入门' },
+            'STM32F103RCT6': { series: 'stm32', package: 'LQFP64', flash: '256 KB', ram: '48 KB', price: 15, difficulty: 'easy', difficultyText: '入门' },
+            'STM32F407VET6': { series: 'stm32', package: 'LQFP100', flash: '512 KB', ram: '192 KB', price: 28, difficulty: 'medium', difficultyText: '中等' },
+            'STM32F429BIT6': { series: 'stm32', package: 'LQFP176', flash: '2 MB', ram: '256 KB', price: 45, difficulty: 'hard', difficultyText: '进阶' },
+            'STM32H743VIT6': { series: 'stm32', package: 'LQFP100', flash: '2 MB', ram: '1 MB', price: 68, difficulty: 'hard', difficultyText: '进阶' },
+            'ESP32-WROOM-32': { series: 'esp32', package: 'Module', flash: '4 MB', ram: '520 KB', price: 12, difficulty: 'easy', difficultyText: '入门' },
+            'ESP32-S3-WROOM-1': { series: 'esp32', package: 'Module', flash: '8 MB', ram: '512 KB', price: 16, difficulty: 'easy', difficultyText: '入门' },
+            'ESP32-C3-MINI-1': { series: 'esp32', package: 'Module', flash: '4 MB', ram: '400 KB', price: 8, difficulty: 'easy', difficultyText: '入门' },
+            'STC89C52RC': { series: 'a051', package: 'DIP40', flash: '8 KB', ram: '512 B', price: 3.5, difficulty: 'easy', difficultyText: '入门' },
+            'STC12C5A60S2': { series: 'a051', package: 'DIP40', flash: '60 KB', ram: '1 KB', price: 5, difficulty: 'medium', difficultyText: '中等' },
+            'CH552T': { series: 'a051', package: 'SOP28', flash: '16 KB', ram: '1.2 KB', price: 4, difficulty: 'medium', difficultyText: '中等' }
+        };
+
+        /* ===================================================================
+           MCU FILTER TABS
+           =================================================================== */
+
+        const filterTabs = document.querySelectorAll('#mcuFilterTabs .filter-tab');
+        filterTabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                filterTabs.forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                const filter = this.getAttribute('data-filter');
+                filterMCUs(filter);
+            });
+        });
+
+        function filterMCUs(series) {
+            const cards = document.querySelectorAll('#mcuGrid .mcu-card');
+            let visibleCount = 0;
+            cards.forEach(card => {
+                if (series === 'all' || card.getAttribute('data-series') === series) {
+                    card.classList.remove('hidden');
+                    visibleCount++;
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+            document.getElementById('mcuNoResults').classList.toggle('visible', visibleCount === 0);
+            updateComparison();
+        }
+
+        /* ===================================================================
+           MCU SELECTION & COMPARISON
+           =================================================================== */
+
+        const selectedMCUs = new Set();
+
+        function toggleMcuSelect(card) {
+            const name = card.getAttribute('data-name');
+            if (selectedMCUs.has(name)) {
+                selectedMCUs.delete(name);
+                card.classList.remove('selected');
+            } else {
+                selectedMCUs.add(name);
+                card.classList.add('selected');
+            }
+            updateComparison();
+        }
+
+        function updateComparison() {
+            const section = document.getElementById('mcuComparison');
+            const countEl = document.getElementById('compareCount');
+            const thead = document.querySelector('#comparisonTable thead tr');
+            const tbody = document.querySelector('#comparisonTable tbody');
+
+            // Filter selected MCUs that are currently visible
+            const visibleCards = document.querySelectorAll('#mcuGrid .mcu-card:not(.hidden)');
+            const visibleSelected = [];
+            visibleCards.forEach(card => {
+                const name = card.getAttribute('data-name');
+                if (selectedMCUs.has(name)) {
+                    visibleSelected.push(name);
+                }
+            });
+
+            if (visibleSelected.length < 2) {
+                section.style.display = 'none';
+                countEl.textContent = '0';
+                return;
+            }
+
+            section.style.display = 'block';
+            countEl.textContent = visibleSelected.length;
+
+            // Build header
+            thead.innerHTML = '<th>参数</th>';
+            visibleSelected.forEach(name => {
+                const th = document.createElement('th');
+                th.textContent = name;
+                thead.appendChild(th);
+            });
+
+            // Build rows
+            const rows = [
+                { label: '封装', key: 'package' },
+                { label: 'Flash', key: 'flash' },
+                { label: 'RAM', key: 'ram' },
+                { label: '价格', key: 'price', format: v => '¥' + v },
+                { label: '难度', key: 'difficultyText' }
+            ];
+
+            tbody.innerHTML = '';
+            rows.forEach(row => {
+                const tr = document.createElement('tr');
+                const tdLabel = document.createElement('td');
+                tdLabel.className = 'row-label';
+                tdLabel.textContent = row.label;
+                tr.appendChild(tdLabel);
+
+                // Find best value for highlighting
+                let bestIdx = -1;
+                if (row.key === 'price') {
+                    let minPrice = Infinity;
+                    visibleSelected.forEach((name, i) => {
+                        if (mcuData[name].price < minPrice) {
+                            minPrice = mcuData[name].price;
+                            bestIdx = i;
+                        }
+                    });
+                }
+
+                visibleSelected.forEach((name, i) => {
+                    const td = document.createElement('td');
+                    const val = mcuData[name][row.key];
+                    td.textContent = row.format ? row.format(val) : val;
+                    if (i === bestIdx) {
+                        td.className = 'best-value';
+                    }
+                    tr.appendChild(td);
+                });
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        /* ===================================================================
+           PERIPHERAL MODULE SEARCH & EXPAND/COLLAPSE
+           =================================================================== */
+
+        function toggleCategory(headerEl) {
+            const category = headerEl.closest('.module-category');
+            category.classList.toggle('expanded');
+        }
+
+        /* ===================================================================
+           GLOBAL COMPONENT SEARCH
+           =================================================================== */
+
+        const searchInput = document.getElementById('compSearch');
+        searchInput.addEventListener('input', function() {
+            const query = this.value.trim().toLowerCase();
+
+            // Filter MCU cards
+            const mcuCards = document.querySelectorAll('#mcuGrid .mcu-card');
+            let mcuVisible = 0;
+            mcuCards.forEach(card => {
+                const name = card.getAttribute('data-name').toLowerCase();
+                const series = card.getAttribute('data-series').toLowerCase();
+                if (!query || name.includes(query) || series.includes(query)) {
+                    card.classList.remove('hidden');
+                    mcuVisible++;
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+            document.getElementById('mcuNoResults').classList.toggle('visible', mcuVisible === 0 && query);
+
+            // Filter module cards
+            const moduleCards = document.querySelectorAll('.module-card');
+            const categories = document.querySelectorAll('.module-category');
+            let totalModuleVisible = 0;
+
+            categories.forEach(cat => {
+                const cards = cat.querySelectorAll('.module-card');
+                let catVisible = 0;
+                cards.forEach(card => {
+                    const name = card.getAttribute('data-name').toLowerCase();
+                    const tags = card.textContent.toLowerCase();
+                    if (!query || name.includes(query) || tags.includes(query)) {
+                        card.classList.remove('hidden');
+                        catVisible++;
+                        totalModuleVisible++;
+                    } else {
+                        card.classList.add('hidden');
+                    }
+                });
+                // Show/hide category
+                cat.classList.toggle('hidden', catVisible === 0 && query);
+                // Expand categories that have matches during search
+                if (query && catVisible > 0) {
+                    cat.classList.add('expanded');
+                }
+            });
+
+            document.getElementById('moduleNoResults').classList.toggle('visible', totalModuleVisible === 0 && query);
+
+            // Also reset filter tabs when searching
+            if (query) {
+                filterTabs.forEach(t => t.classList.remove('active'));
+                filterTabs[0].classList.add('active');
+            }
+
+            updateComparison();
+        });
+
+        /* ===================================================================
+           AI RECOMMENDATION FLOW
+           =================================================================== */
+
+        const aiRecommendations = {
+            'WiFi气象站': {
+                mcu: 'ESP32-WROOM-32',
+                reason: '内置WiFi和蓝牙，无需外挂通信模块，开发资源丰富，性价比极高，非常适合WiFi气象站项目。',
+                periphs: ['DHT11 温湿度传感器', 'SSD1306 OLED 0.96" 显示屏', 'BMP280 气压传感器', 'BH1750 光照传感器'],
+                cost: 33,
+                difficulty: '★★☆ 中等',
+               PeriphCount: 4
+            },
+            'default': {
+                mcu: 'ESP32-WROOM-32',
+                reason: 'ESP32系列集成了WiFi和蓝牙功能，性价比高，开发社区活跃，拥有丰富的库和示例代码，适合大多数IoT项目。',
+                periphs: ['DHT11 温湿度传感器', 'SSD1306 OLED 0.96" 显示屏', 'BMP280 气压传感器', 'BH1750 光照传感器'],
+                cost: 33,
+                difficulty: '★★☆ 中等',
+                PeriphCount: 4
+            }
+        };
+
+        function triggerAIRecommendation() {
+            const btn = document.getElementById('aiBtn');
+            const result = document.getElementById('aiResult');
+
+            // Start loading
+            btn.classList.add('loading');
+            result.style.display = 'none';
+
+            // Simulate AI thinking
+            setTimeout(() => {
+                btn.classList.remove('loading');
+
+                // Get project name for context-aware recommendation
+                const projectName = document.querySelector('.input-enhanced').value.trim() || 'default';
+                const rec = aiRecommendations[projectName] || aiRecommendations['default'];
+
+                // Populate result
+                document.getElementById('aiRecMcu').textContent = rec.mcu;
+                document.getElementById('aiRecMcuReason').textContent = rec.reason;
+                document.getElementById('aiRecCost').textContent = '¥' + rec.cost;
+                document.getElementById('aiRecDifficulty').textContent = rec.difficulty;
+                document.getElementById('aiRecPeriphCount').textContent = rec.PeriphCount + ' 个';
+
+                const periphsContainer = document.getElementById('aiRecPeriphs');
+                periphsContainer.innerHTML = '';
+                rec.periphs.forEach(p => {
+                    const item = document.createElement('div');
+                    item.className = 'ai-periph-item';
+                    item.innerHTML = '<span class="ai-periph-check">✓</span> ' + p;
+                    periphsContainer.appendChild(item);
+                });
+
+                // Show with animation
+                result.style.display = 'block';
+                result.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 1800);
+        }
+
+        function applyAIRecommendation() {
+            const recMcu = document.getElementById('aiRecMcu').textContent;
+
+            // Deselect all MCU cards
+            document.querySelectorAll('#mcuGrid .mcu-card').forEach(c => c.classList.remove('selected'));
+            selectedMCUs.clear();
+
+            // Select the recommended MCU
+            const mcuCards = document.querySelectorAll('#mcuGrid .mcu-card');
+            mcuCards.forEach(card => {
+                if (card.getAttribute('data-name') === recMcu) {
+                    card.classList.add('selected');
+                    selectedMCUs.add(recMcu);
+                    // Scroll to the MCU card
+                    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    // Brief highlight flash
+                    card.style.transition = 'box-shadow 0.3s';
+                    card.style.boxShadow = '0 0 0 4px rgba(59, 130, 246, 0.3), 0 8px 30px rgba(59, 130, 246, 0.2)';
+                    setTimeout(() => {
+                        card.style.boxShadow = '';
+                    }, 1500);
+                }
+            });
+
+            updateComparison();
+
+            // Show confirmation toast
+            showToast('已应用 AI 推荐方案：' + recMcu);
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.textContent = message;
+            toast.style.cssText = 'position:fixed; bottom:80px; left:50%; transform:translateX(-50%); background:linear-gradient(135deg,#22c55e,#10b981); color:white; padding:12px 24px; border-radius:12px; font-size:14px; font-weight:600; box-shadow:0 4px 20px rgba(34,197,94,0.35); z-index:2000; animation:slideUp 0.3s ease-out;';
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.transition = 'opacity 0.3s, transform 0.3s';
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(-50%) translateY(10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>引脚分配编辑器 — 嵌入式开发平台</title>
+    <style>
+        :root {
+            --bg-primary: #ffffff; --bg-secondary: #f8fafc; --bg-tertiary: #f1f5f9; --bg-elevated: #ffffff;
+            --text-primary: #0f172a; --text-secondary: #475569; --text-tertiary: #94a3b8; --text-inverse: #ffffff;
+            --border-default: #e2e8f0; --border-strong: #cbd5e1; --border-focus: #3b82f6;
+            --accent-blue: #3b82f6; --accent-blue-hover: #2563eb; --accent-blue-light: #eff6ff;
+            --accent-green: #10b981; --accent-green-light: #ecfdf5;
+            --accent-orange: #f59e0b; --accent-orange-light: #fffbeb;
+            --accent-red: #ef4444; --accent-red-light: #fef2f2;
+            --accent-purple: #8b5cf6; --accent-purple-light: #f5f3ff;
+            --accent-cyan: #06b6d4; --accent-cyan-light: #ecfeff;
+            --accent-indigo: #6366f1;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05); --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1);
+            --shadow-lg: 0 8px 24px -4px rgba(0,0,0,0.12);
+            --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px;
+            --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px;
+            --font-mono: 'JetBrains Mono', monospace; --font-sans: 'Inter', -apple-system, sans-serif;
+            --transition-fast: 150ms ease; --sidebar-width: 240px; --header-height: 56px;
+        }
+        [data-theme="dark"] {
+            --bg-primary: #0f172a; --bg-secondary: #1e293b; --bg-tertiary: #334155; --bg-elevated: #1e293b;
+            --text-primary: #f1f5f9; --text-secondary: #94a3b8; --text-tertiary: #64748b; --text-inverse: #0f172a;
+            --border-default: #334155; --border-strong: #475569; --border-focus: #60a5fa;
+            --accent-blue-light: #1e3a5f; --accent-green-light: #064e3b; --accent-orange-light: #78350f;
+            --accent-red-light: #7f1d1d; --accent-purple-light: #4c1d95; --accent-cyan-light: #164e63;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: var(--font-sans); background: var(--bg-secondary); color: var(--text-primary); }
+
+        /* ===== App Shell ===== */
+        .app-layout { display: flex; min-height: 100vh; }
+        .sidebar { width: var(--sidebar-width); background: var(--bg-primary); border-right: 1px solid var(--border-default); position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; display: flex; flex-direction: column; }
+        .sidebar-logo { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border-default); display: flex; align-items: center; gap: var(--space-3); }
+        .sidebar-logo .logo-icon { width: 32px; height: 32px; background: var(--accent-blue); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; }
+        .sidebar-logo .logo-text { font-size: 15px; font-weight: 600; }
+        .sidebar-nav { flex: 1; padding: var(--space-4) var(--space-3); }
+        .nav-section { margin-bottom: var(--space-6); }
+        .nav-section-title { font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; padding: 0 var(--space-3); margin-bottom: var(--space-2); }
+        .nav-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); color: var(--text-secondary); text-decoration: none; font-size: 14px; transition: all var(--transition-fast); }
+        .nav-item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .nav-item.active { background: var(--accent-blue-light); color: var(--accent-blue); font-weight: 500; }
+        .nav-item .icon { width: 20px; text-align: center; font-size: 16px; }
+        .sidebar-footer { padding: var(--space-4); border-top: 1px solid var(--border-default); }
+        .user-info { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
+        .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent-purple); display: flex; align-items: center; justify-content: center; color: white; font-size: 14px; font-weight: 600; }
+        .user-name { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+        .user-plan { font-size: 12px; color: var(--text-tertiary); }
+
+        .main-content { flex: 1; margin-left: var(--sidebar-width); display: flex; flex-direction: column; }
+        .top-bar { height: var(--header-height); background: var(--bg-primary); border-bottom: 1px solid var(--border-default); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-6); position: sticky; top: 0; z-index: 50; }
+        .breadcrumb { display: flex; align-items: center; gap: var(--space-2); font-size: 14px; color: var(--text-secondary); }
+        .breadcrumb a { color: var(--text-secondary); text-decoration: none; }
+        .breadcrumb .current { color: var(--text-primary); font-weight: 500; }
+        .top-bar-right { display: flex; align-items: center; gap: var(--space-3); }
+        .icon-btn { width: 36px; height: 36px; border-radius: var(--radius-md); border: none; background: transparent; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: all var(--transition-fast); }
+        .icon-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+
+        /* Button System */
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); font-size: 14px; font-weight: 500; border: none; border-radius: 20px; cursor: pointer; transition: all var(--transition-fast); }
+        .btn-sm { padding: var(--space-1) var(--space-3); font-size: 12px; }
+        .btn-md { padding: var(--space-2) var(--space-4); font-size: 14px; }
+        .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: var(--text-inverse); }
+        .btn-primary:hover { background: linear-gradient(135deg, #5558e6, #7c4ddf); }
+        .btn-success { background: var(--accent-green); color: var(--text-inverse); }
+        .btn-success:hover { background: #059669; }
+        .btn-danger { background: var(--accent-red-light); color: var(--accent-red); border: 1px solid transparent; }
+        .btn-danger:hover { border-color: var(--accent-red); background: var(--accent-red); color: var(--text-inverse); }
+        .btn-ghost { background: transparent; color: var(--text-secondary); border: 1px solid var(--border-default); }
+        .btn-ghost:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-default); }
+        .btn-secondary:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+
+        .tag { display: inline-flex; align-items: center; padding: 2px var(--space-2); font-size: 12px; font-weight: 500; border-radius: var(--radius-sm); }
+        .tag-blue { background: var(--accent-blue-light); color: var(--accent-blue); }
+        .tag-green { background: var(--accent-green-light); color: var(--accent-green); }
+        .tag-orange { background: var(--accent-orange-light); color: var(--accent-orange); }
+        .tag-red { background: var(--accent-red-light); color: var(--accent-red); }
+        .tag-purple { background: var(--accent-purple-light); color: var(--accent-purple); }
+        .tag-cyan { background: var(--accent-cyan-light); color: var(--accent-cyan); }
+
+        /* ===== Three-Panel Layout ===== */
+        .workspace { display: flex; flex: 1; height: calc(100vh - var(--header-height)); }
+        .panel-left { width: 280px; background: var(--bg-primary); display: flex; flex-direction: column; position: relative; z-index: 2; }
+        .panel-center { flex: 1; display: flex; flex-direction: column; position: relative; }
+        .panel-right { width: 320px; background: var(--bg-primary); display: flex; flex-direction: column; position: relative; z-index: 2; }
+
+        /* Gradient panel dividers */
+        .panel-left::after {
+            content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 4px;
+            background: linear-gradient(to bottom, var(--accent-blue), var(--accent-purple), var(--accent-cyan));
+            opacity: 0.3; border-radius: 0 2px 2px 0;
+        }
+        .panel-right::before {
+            content: ''; position: absolute; top: 0; left: 0; bottom: 0; width: 4px;
+            background: linear-gradient(to bottom, var(--accent-cyan), var(--accent-blue), var(--accent-purple));
+            opacity: 0.3; border-radius: 2px 0 0 2px;
+        }
+
+        /* Panel headers with uppercase style */
+        .panel-header {
+            padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border-default);
+            font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;
+            color: var(--text-tertiary); display: flex; align-items: center; justify-content: space-between;
+            background: var(--bg-secondary); min-height: 48px;
+        }
+        .panel-header .count-badge {
+            font-size: 11px; font-weight: 600; background: var(--bg-tertiary); color: var(--text-secondary);
+            padding: 2px 8px; border-radius: 10px; text-transform: none; letter-spacing: 0;
+        }
+
+        /* ===== Left Panel: Peripheral List ===== */
+        .peripheral-list { flex: 1; overflow-y: auto; padding: var(--space-3); }
+
+        /* Collapsible group headers */
+        .peripheral-group { margin-bottom: var(--space-2); }
+        .group-header {
+            display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3);
+            font-size: 11px; font-weight: 700; color: var(--text-tertiary); text-transform: uppercase;
+            letter-spacing: 0.6px; cursor: pointer; border-radius: var(--radius-sm); user-select: none;
+            transition: all var(--transition-fast);
+        }
+        .group-header:hover { background: var(--bg-tertiary); color: var(--text-secondary); }
+        .group-header .chevron {
+            font-size: 10px; transition: transform 0.25s ease; display: inline-flex;
+        }
+        .group-header.collapsed .chevron { transform: rotate(-90deg); }
+        .group-header .group-count { margin-left: auto; font-size: 10px; font-weight: 600; color: var(--text-tertiary); }
+        .group-items { overflow: hidden; transition: max-height 0.3s ease, opacity 0.25s ease; }
+        .group-items.hidden { max-height: 0 !important; opacity: 0; pointer-events: none; }
+
+        /* Peripheral items with type color coding */
+        .peripheral-item {
+            display: flex; align-items: center; gap: var(--space-3); padding: 10px var(--space-3);
+            border-radius: var(--radius-md); border: 1px solid var(--border-default); margin-bottom: var(--space-2);
+            cursor: grab; transition: all 0.2s ease; background: var(--bg-primary); position: relative;
+        }
+        .peripheral-item:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); border-color: var(--accent-blue); }
+        .peripheral-item:active { cursor: grabbing; transform: scale(0.98); }
+        .peripheral-item.assigned { cursor: default; }
+        .peripheral-item.assigned:hover { transform: none; box-shadow: none; }
+
+        /* Assigned items: green left border + checkmark */
+        .peripheral-item.assigned { border-left: 3px solid var(--accent-green); }
+
+        /* Type color coding via data attribute */
+        .peripheral-item[data-type="gpio"] .peripheral-icon { background: var(--bg-tertiary); color: var(--text-secondary); }
+        .peripheral-item[data-type="uart"] .peripheral-icon { background: var(--accent-blue-light); color: var(--accent-blue); }
+        .peripheral-item[data-type="spi"] .peripheral-icon { background: var(--accent-green-light); color: var(--accent-green); }
+        .peripheral-item[data-type="i2c"] .peripheral-icon { background: var(--accent-purple-light); color: var(--accent-purple); }
+        .peripheral-item[data-type="pwm"] .peripheral-icon { background: var(--accent-orange-light); color: var(--accent-orange); }
+        .peripheral-item[data-type="one-wire"] .peripheral-icon { background: var(--accent-cyan-light); color: var(--accent-cyan); }
+
+        /* Drag handle grip dots */
+        .drag-handle {
+            display: flex; flex-direction: column; gap: 2px; padding: 4px 2px; opacity: 0.3;
+            transition: opacity var(--transition-fast); flex-shrink: 0;
+        }
+        .peripheral-item:hover .drag-handle { opacity: 0.7; }
+        .peripheral-item.assigned .drag-handle { opacity: 0.15; }
+        .drag-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--text-tertiary); }
+
+        .peripheral-icon { width: 36px; height: 36px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+        .peripheral-info { flex: 1; min-width: 0; }
+        .peripheral-name { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+        .peripheral-pins { font-size: 11px; color: var(--text-tertiary); font-family: var(--font-mono); margin-top: 2px; }
+        .peripheral-status { font-size: 11px; display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+        .check-icon { color: var(--accent-green); font-size: 14px; }
+
+        /* ===== Center Panel: Pin Diagram ===== */
+        .canvas-toolbar {
+            padding: var(--space-3) var(--space-5); border-bottom: 1px solid var(--border-default);
+            display: flex; align-items: center; gap: var(--space-2); background: var(--bg-primary); flex-wrap: wrap;
+        }
+        .toolbar-group { display: flex; align-items: center; gap: var(--space-1); }
+        .toolbar-btn {
+            padding: 6px 10px; font-size: 12px; border-radius: var(--radius-sm);
+            border: 1px solid var(--border-default); background: var(--bg-primary);
+            color: var(--text-secondary); cursor: pointer; display: flex; align-items: center;
+            gap: var(--space-1); transition: all var(--transition-fast); white-space: nowrap;
+            position: relative;
+        }
+        .toolbar-btn:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+        .toolbar-btn.active { background: var(--accent-blue); color: white; border-color: var(--accent-blue); }
+        .toolbar-btn.accent { background: var(--accent-green); color: white; border-color: var(--accent-green); }
+        .toolbar-btn.accent:hover { background: #059669; }
+        .toolbar-btn.danger { color: var(--accent-red); border-color: var(--accent-red-light); }
+        .toolbar-btn.danger:hover { background: var(--accent-red-light); }
+        .toolbar-divider { width: 1px; height: 20px; background: var(--border-default); margin: 0 2px; }
+
+        /* data-tooltip */
+        .toolbar-btn[data-tooltip]:hover::after,
+        .icon-btn[data-tooltip]:hover::after,
+        .btn[data-tooltip]:hover::after {
+            content: attr(data-tooltip);
+            position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+            background: var(--text-primary); color: var(--text-inverse); font-size: 11px; font-weight: 500;
+            padding: 4px 10px; border-radius: var(--radius-sm); white-space: nowrap;
+            pointer-events: none; z-index: 100;
+        }
+        .toolbar-btn[data-tooltip]:hover::before,
+        .icon-btn[data-tooltip]:hover::before,
+        .btn[data-tooltip]:hover::before {
+            content: '';
+            position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%);
+            border: 4px solid transparent; border-top-color: var(--text-primary);
+            pointer-events: none; z-index: 100;
+        }
+
+        /* Pin usage indicator */
+        .pin-usage {
+            margin-left: auto; display: flex; align-items: center; gap: var(--space-2);
+            font-size: 12px; color: var(--text-secondary);
+        }
+        .pin-usage-bar { width: 80px; height: 6px; background: var(--bg-tertiary); border-radius: 3px; overflow: hidden; }
+        .pin-usage-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+        .pin-usage-fill.low { background: var(--accent-green); }
+        .pin-usage-fill.mid { background: var(--accent-orange); }
+        .pin-usage-fill.high { background: var(--accent-red); }
+        .pin-usage-text { font-family: var(--font-mono); font-weight: 600; font-size: 11px; }
+
+        /* Canvas area with enhanced grid */
+        .canvas-area {
+            flex: 1; background: var(--bg-secondary); display: flex; align-items: center;
+            justify-content: center; position: relative; overflow: hidden;
+            background-image:
+                radial-gradient(circle, rgba(148,163,184,0.15) 1px, transparent 1px),
+                linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px);
+            background-size: 16px 16px, 48px 48px, 48px 48px;
+        }
+
+        /* SVG chip diagram */
+        .chip-svg { width: 420px; height: 520px; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.08)); }
+        .chip-body { fill: var(--bg-primary); stroke: var(--border-strong); stroke-width: 2; }
+        .chip-notch { fill: var(--border-default); }
+        .chip-text { fill: var(--text-primary); font-family: var(--font-sans); font-weight: 700; font-size: 15px; text-anchor: middle; }
+        .chip-subtext { fill: var(--text-tertiary); font-family: var(--font-mono); font-size: 10px; text-anchor: middle; }
+
+        /* Pin states */
+        .pin-rect { rx: 3; cursor: pointer; transition: all 0.25s ease; }
+        .pin-rect.free {
+            fill: var(--bg-tertiary); stroke: var(--border-default); stroke-width: 1;
+        }
+        .pin-rect.free:hover {
+            fill: var(--accent-blue-light); stroke: var(--accent-blue); stroke-width: 1.5;
+            filter: drop-shadow(0 0 4px rgba(59,130,246,0.3));
+        }
+        /* Assigned: vibrant gradient fill with inner glow */
+        .pin-rect.used {
+            fill: url(#assignedGradient); stroke: var(--accent-blue); stroke-width: 1.5;
+            filter: drop-shadow(0 0 6px rgba(59,130,246,0.25));
+        }
+        .pin-rect.used:hover { filter: drop-shadow(0 0 10px rgba(59,130,246,0.4)); }
+        /* Conflict: red with pulsing animation + striped pattern */
+        .pin-rect.conflict {
+            fill: var(--accent-red-light); stroke: var(--accent-red); stroke-width: 2;
+            animation: conflictPulse 1.5s ease-in-out infinite;
+        }
+        /* Warning: amber with subtle pattern */
+        .pin-rect.warning {
+            fill: var(--accent-orange-light); stroke: var(--accent-orange); stroke-width: 1.5;
+            stroke-dasharray: 4 2;
+        }
+        .pin-text { font-family: var(--font-mono); font-size: 9px; fill: var(--text-secondary); pointer-events: none; transition: fill 0.2s ease; }
+        .pin-text.used { fill: var(--accent-blue); font-weight: 600; }
+        .pin-text.conflict { fill: var(--accent-red); font-weight: 600; }
+        .pin-num { font-family: var(--font-mono); font-size: 7px; fill: var(--text-tertiary); pointer-events: none; }
+
+        /* Pin tooltip */
+        .pin-tooltip {
+            position: fixed; pointer-events: none; z-index: 1000;
+            background: var(--bg-primary); border: 1px solid var(--border-default);
+            border-radius: var(--radius-md); padding: var(--space-3) var(--space-4);
+            box-shadow: var(--shadow-lg); opacity: 0; transition: opacity 0.15s ease;
+            min-width: 180px; max-width: 240px;
+        }
+        .pin-tooltip.visible { opacity: 1; }
+        .pin-tooltip .tt-name { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+        .pin-tooltip .tt-row { font-size: 11px; color: var(--text-secondary); display: flex; justify-content: space-between; margin-top: 3px; }
+        .pin-tooltip .tt-row .label { color: var(--text-tertiary); }
+        .pin-tooltip .tt-protocol { font-size: 11px; margin-top: 6px; }
+
+        /* Wire labels on SVG */
+        .wire-label { font-family: var(--font-mono); font-size: 9px; fill: var(--text-inverse); font-weight: 600; }
+
+        /* ===== Right Panel: Connection Details ===== */
+        .connection-summary {
+            padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border-default);
+            background: var(--bg-secondary);
+        }
+        .summary-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--space-3); margin-top: var(--space-3); }
+        .summary-card {
+            text-align: center; padding: var(--space-3); background: var(--bg-primary);
+            border-radius: var(--radius-md); border: 1px solid var(--border-default);
+        }
+        .summary-card .s-value { font-size: 20px; font-weight: 700; font-family: var(--font-mono); }
+        .summary-card .s-label { font-size: 10px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+        .summary-card.green .s-value { color: var(--accent-green); }
+        .summary-card.orange .s-value { color: var(--accent-orange); }
+        .summary-card.red .s-value { color: var(--accent-red); }
+
+        .connection-list { flex: 1; overflow-y: auto; padding: var(--space-3); }
+
+        /* Protocol badge chips */
+        .protocol-badge {
+            display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+            font-size: 10px; font-weight: 600; border-radius: 10px; text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .protocol-badge.uart { background: var(--accent-blue-light); color: var(--accent-blue); }
+        .protocol-badge.spi { background: var(--accent-green-light); color: var(--accent-green); }
+        .protocol-badge.i2c { background: var(--accent-purple-light); color: var(--accent-purple); }
+        .protocol-badge.pwm { background: var(--accent-orange-light); color: var(--accent-orange); }
+        .protocol-badge.gpio { background: var(--bg-tertiary); color: var(--text-secondary); }
+        .protocol-badge.onewire { background: var(--accent-cyan-light); color: var(--accent-cyan); }
+
+        /* Connection items */
+        .connection-item {
+            padding: var(--space-3) var(--space-4); border: 1px solid var(--border-default);
+            border-radius: var(--radius-md); margin-bottom: var(--space-2);
+            background: var(--bg-primary); transition: all var(--transition-fast);
+        }
+        .connection-item:hover { box-shadow: var(--shadow-sm); }
+        .connection-item.conflict-item { border-color: var(--accent-orange); border-left: 3px solid var(--accent-orange); }
+        .connection-item.ok-item { border-left: 3px solid var(--accent-green); }
+
+        .connection-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
+        .connection-device { font-size: 12px; color: var(--text-tertiary); }
+        .connection-pins-row { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; margin-bottom: var(--space-2); }
+        .connection-pins-row .pin-label { font-weight: 600; font-family: var(--font-mono); font-size: 12px; }
+        .connection-pins-row .arrow { color: var(--text-tertiary); font-size: 12px; }
+        .connection-pins-row .pin-signal { font-size: 12px; color: var(--text-secondary); }
+
+        /* Visual meters for voltage/current */
+        .meter-row { display: flex; align-items: center; gap: var(--space-2); margin-top: 6px; font-size: 11px; }
+        .meter-label { color: var(--text-tertiary); min-width: 36px; }
+        .meter-bar { flex: 1; height: 4px; background: var(--bg-tertiary); border-radius: 2px; overflow: hidden; }
+        .meter-fill { height: 100%; border-radius: 2px; transition: width 0.3s ease; }
+        .meter-fill.ok { background: linear-gradient(90deg, var(--accent-green), #34d399); }
+        .meter-fill.warn { background: linear-gradient(90deg, var(--accent-orange), #fbbf24); }
+        .meter-fill.danger { background: linear-gradient(90deg, var(--accent-red), #f87171); }
+        .meter-value { font-family: var(--font-mono); font-weight: 600; min-width: 40px; text-align: right; color: var(--text-secondary); }
+
+        /* SVG wire visualization */
+        .connection-wire { height: 24px; margin: var(--space-1) 0; }
+        .connection-wire svg { width: 100%; height: 100%; }
+        .wire-path { fill: none; stroke-width: 2; stroke-linecap: round; }
+
+        /* Conflict detail */
+        .conflict-msg { font-size: 11px; color: var(--accent-orange); margin-top: var(--space-2); padding: var(--space-2); background: var(--accent-orange-light); border-radius: var(--radius-sm); }
+        .conflict-msg strong { font-weight: 600; }
+
+        .panel-actions { padding: var(--space-4) var(--space-5); margin-top: auto; border-top: 1px solid var(--border-default); display: flex; gap: var(--space-3); }
+
+        /* ===== Pin Tooltip ===== */
+        .pin-tooltip .tt-status { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; }
+        .pin-tooltip .tt-status.free { background: var(--text-tertiary); }
+        .pin-tooltip .tt-status.used { background: var(--accent-blue); }
+        .pin-tooltip .tt-status.conflict { background: var(--accent-red); }
+        .pin-tooltip .tt-status.warning { background: var(--accent-orange); }
+
+        /* ===== Toast Notifications ===== */
+        .toast-container {
+            position: fixed; top: calc(var(--header-height) + var(--space-4)); right: var(--space-6);
+            z-index: 9999; display: flex; flex-direction: column; gap: var(--space-3);
+            pointer-events: none;
+        }
+        .toast {
+            display: flex; align-items: center; gap: var(--space-3);
+            padding: var(--space-3) var(--space-5); border-radius: 16px;
+            box-shadow: var(--shadow-lg); font-size: 13px; font-weight: 500;
+            pointer-events: auto; cursor: pointer;
+            animation: toastIn 0.35s ease-out both;
+            min-width: 240px; max-width: 380px;
+        }
+        .toast.removing { animation: toastOut 0.3s ease-in both; }
+        .toast-icon { font-size: 16px; flex-shrink: 0; }
+        .toast-msg { flex: 1; }
+        .toast-close { background: none; border: none; color: inherit; opacity: 0.5; cursor: pointer; font-size: 14px; flex-shrink: 0; }
+        .toast-close:hover { opacity: 1; }
+
+        .toast-success { background: var(--accent-green-light); color: var(--accent-green); border: 1px solid var(--accent-green); }
+        .toast-error { background: var(--accent-red-light); color: var(--accent-red); border: 1px solid var(--accent-red); }
+        .toast-warning { background: var(--accent-orange-light); color: var(--accent-orange); border: 1px solid var(--accent-orange); }
+        .toast-info { background: var(--accent-blue-light); color: var(--accent-blue); border: 1px solid var(--accent-blue); }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(24px) scale(0.95); }
+            to { opacity: 1; transform: translateX(0) scale(1); }
+        }
+        @keyframes toastOut {
+            from { opacity: 1; transform: translateX(0) scale(1); }
+            to { opacity: 0; transform: translateX(24px) scale(0.95); }
+        }
+
+        /* ===== Modal ===== */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 10000;
+            display: flex; align-items: center; justify-content: center;
+            animation: overlayIn 0.2s ease-out;
+            backdrop-filter: blur(8px);
+        }
+        .modal {
+            background: var(--bg-primary); border-radius: 24px;
+            box-shadow: var(--shadow-lg); width: 90%; max-width: 440px;
+            animation: modalIn 0.25s ease-out;
+            overflow: hidden;
+        }
+        .modal-sm { max-width: 360px; }
+        .modal-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border-default);
+        }
+        .modal-title { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+        .modal-close {
+            width: 28px; height: 28px; border-radius: 50%; border: none;
+            background: transparent; color: var(--text-tertiary); cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 14px;
+            transition: all var(--transition-fast);
+        }
+        .modal-close:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .modal-body { padding: var(--space-5); }
+        .modal-footer {
+            display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3);
+            padding: var(--space-4) var(--space-5); border-top: 1px solid var(--border-default);
+            background: var(--bg-secondary);
+        }
+
+        @keyframes overlayIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.95) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* ===== Animations ===== */
+        @keyframes conflictPulse {
+            0%, 100% { opacity: 1; filter: drop-shadow(0 0 4px rgba(239,68,68,0.3)); }
+            50% { opacity: 0.75; filter: drop-shadow(0 0 10px rgba(239,68,68,0.5)); }
+        }
+        @keyframes warningPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.85; }
+        }
+        .page-enter { animation: pageEnter 0.4s ease-out both; }
+        @keyframes pageEnter {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeInUp 0.35s ease-out both; }
+        .animate-fade-in:nth-child(1) { animation-delay: 0.05s; }
+        .animate-fade-in:nth-child(2) { animation-delay: 0.1s; }
+        .animate-fade-in:nth-child(3) { animation-delay: 0.15s; }
+        .animate-fade-in:nth-child(4) { animation-delay: 0.2s; }
+        .animate-fade-in:nth-child(5) { animation-delay: 0.25s; }
+        .animate-fade-in:nth-child(6) { animation-delay: 0.3s; }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Hamburger + right toggle */
+        .hamburger-btn {
+            display: none; width: 36px; height: 36px; border-radius: var(--radius-md); border: none;
+            background: transparent; color: var(--text-secondary); cursor: pointer;
+            align-items: center; justify-content: center; font-size: 20px;
+            transition: all var(--transition-fast); flex-shrink: 0;
+        }
+        .hamburger-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .right-toggle-btn {
+            display: none; width: 36px; height: 36px; border-radius: var(--radius-md); border: none;
+            background: transparent; color: var(--text-secondary); cursor: pointer;
+            align-items: center; justify-content: center; font-size: 18px;
+            transition: all var(--transition-fast); flex-shrink: 0;
+        }
+        .right-toggle-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+
+        .theme-toggle { position: fixed; bottom: var(--space-6); right: var(--space-6); width: 48px; height: 48px; border-radius: 50%; background: var(--accent-blue); color: white; border: none; cursor: pointer; box-shadow: var(--shadow-md); display: flex; align-items: center; justify-content: center; font-size: 20px; z-index: 1000; }
+
+        /* Confirm tooltip (legacy, kept for compat) */
+        .confirm-tooltip {
+            position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+            background: var(--text-primary); color: var(--text-inverse); font-size: 12px;
+            padding: 6px 12px; border-radius: var(--radius-sm); white-space: nowrap;
+            opacity: 0; pointer-events: none; transition: opacity 0.2s ease; margin-bottom: 8px;
+        }
+        .confirm-tooltip::after {
+            content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+            border: 5px solid transparent; border-top-color: var(--text-primary);
+        }
+        .toolbar-btn.danger:hover .confirm-tooltip { opacity: 1; }
+
+        /* ========= Responsive ========= */
+        @media (max-width: 1024px) {
+            .panel-left { width: 220px; }
+            .panel-right { width: 270px; }
+        }
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); transition: transform 0.25s ease; }
+            body.sidebar-open .sidebar { transform: translateX(0); }
+            .panel-left { display: none; }
+            body.sidebar-open .panel-left {
+                display: flex; position: fixed; top: var(--header-height); left: 0;
+                bottom: 0; z-index: 90; width: 280px; box-shadow: var(--shadow-md);
+            }
+            .panel-right { display: none; }
+            body.right-open .panel-right {
+                display: flex; position: fixed; top: var(--header-height); right: 0;
+                bottom: 0; z-index: 90; width: 300px; box-shadow: var(--shadow-md);
+            }
+            .hamburger-btn { display: flex; }
+            .right-toggle-btn { display: flex; }
+            .workspace { flex-direction: column; }
+            .canvas-area { min-height: 50vh; }
+            .main-content { margin-left: 0; }
+        }
+        @media (max-width: 480px) {
+            .top-bar { padding: 0 var(--space-3); }
+            .breadcrumb { font-size: 12px; }
+            .panel-header { padding: var(--space-3) var(--space-4); font-size: 11px; }
+            .peripheral-item { padding: var(--space-2); }
+            .peripheral-name { font-size: 12px; }
+            .peripheral-pins { font-size: 10px; }
+            .connection-item { padding: var(--space-2); }
+            .canvas-toolbar { padding: var(--space-2) var(--space-3); gap: var(--space-2); }
+            .toolbar-btn { font-size: 11px; padding: 4px 8px; }
+            .btn { font-size: 13px; padding: var(--space-1) var(--space-3); }
+            .panel-actions { padding: var(--space-3) var(--space-4); }
+            .summary-grid { grid-template-columns: 1fr; }
+        }
+
+        /* Global rounded style override */
+        .modal { border-radius: 24px !important; }
+        .modal-close { border-radius: 50% !important; }
+        .btn { border-radius: 20px !important; }
+        .btn-sm { border-radius: 16px !important; }
+        .btn-lg { border-radius: 24px !important; }
+        .toast { border-radius: 16px !important; }
+        .input, .select { border-radius: 12px !important; }
+    </style>
+</head>
+<body>
+    <!-- Pin Tooltip (shared, positioned via JS) -->
+    <div class="pin-tooltip" id="pinTooltip">
+        <div class="tt-name" id="ttName"></div>
+        <div class="tt-row"><span class="label">状态</span><span id="ttStatus"></span></div>
+        <div class="tt-row"><span class="label">协议</span><span id="ttProtocol"></span></div>
+        <div class="tt-row"><span class="label">电压</span><span id="ttVoltage"></span></div>
+        <div class="tt-row"><span class="label">电流</span><span id="ttCurrent"></span></div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Clear All Confirmation Modal -->
+    <div class="modal-overlay" id="clearModal" style="display:none">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3 class="modal-title">清除所有分配</h3>
+                <button class="modal-close" onclick="closeModal('clearModal')">&#10005;</button>
+            </div>
+            <div class="modal-body">
+                <p style="color:var(--text-secondary)">确定要清除所有引脚分配吗？此操作不可撤销。</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost btn-md" onclick="closeModal('clearModal')">取消</button>
+                <button class="btn btn-danger btn-md" onclick="closeModal('clearModal');confirmClearAll()">确认清除</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-layout">
+        <aside class="sidebar">
+            <div class="sidebar-logo"><div class="logo-icon">&#9889;</div><span class="logo-text">嵌入式开发平台</span></div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">工作台</div>
+                    <a href="projects.html" class="nav-item"><span class="icon">📁</span><span>我的项目</span></a>
+                    <a href="requirement.html" class="nav-item"><span class="icon">📝</span><span>新建项目</span></a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">开发工具</div>
+                    <a href="selection.html" class="nav-item"><span class="icon">🔧</span><span>器件选型</span></a>
+                    <a href="pinout.html" class="nav-item active"><span class="icon">🔌</span><span>引脚分配</span></a>
+                    <a href="schematic.html" class="nav-item"><span class="icon">📐</span><span>原理图</span></a>
+                    <a href="code-editor.html" class="nav-item"><span class="icon">💻</span><span>代码编辑</span></a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">其他</div>
+                    <a href="reverse.html" class="nav-item"><span class="icon">🔄</span><span>逆向重构</span></a>
+                </div>
+            </nav>
+            <div class="sidebar-footer"><div class="user-info"><div class="user-avatar">张</div><div><div class="user-name">张工</div><div class="user-plan">专业版</div></div></div></div>
+        </aside>
+
+        <main class="main-content page-enter">
+            <header class="top-bar">
+                <button class="hamburger-btn" aria-label="菜单">&#9776;</button>
+                <div class="breadcrumb"><a href="projects.html">我的项目</a><span>/</span><a href="#">WiFi气象站</a><span>/</span><span class="current">引脚分配</span></div>
+                <div class="top-bar-right">
+                    <span class="tag tag-blue" id="pinUsageTag">
+                        <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" style="margin-right:3px;"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm-.5 3a.5.5 0 011 0v3.25l2.15 1.29a.5.5 0 01-.5.87l-2.3-1.38A.5.5 0 017.5 8V4z"/></svg>
+                        12/48 引脚已用
+                    </span>
+                    <button class="right-toggle-btn icon-btn" data-tooltip="连接详情" aria-label="连接详情">&#9776;</button>
+                    <button class="icon-btn" data-tooltip="切换主题" onclick="toggleTheme()">&#127769;</button>
+                </div>
+            </header>
+
+            <div class="workspace">
+                <!-- LEFT PANEL: Peripheral List -->
+                <div class="panel-left">
+                    <div class="panel-header">
+                        外设列表
+                        <span class="count-badge">8 个外设</span>
+                    </div>
+                    <div class="peripheral-list">
+
+                        <!-- 传感器 Group -->
+                        <div class="peripheral-group animate-fade-in">
+                            <div class="group-header" onclick="toggleGroup(this)">
+                                <span class="chevron">&#9660;</span>
+                                传感器
+                                <span class="group-count">1/1</span>
+                            </div>
+                            <div class="group-items">
+                                <div class="peripheral-item assigned" data-type="one-wire" data-peripheral="dht11">
+                                    <div class="drag-handle">
+                                        <div class="drag-dot"></div><div class="drag-dot"></div>
+                                        <div class="drag-dot"></div><div class="drag-dot"></div>
+                                    </div>
+                                    <div class="peripheral-icon">🌡</div>
+                                    <div class="peripheral-info">
+                                        <div class="peripheral-name">DHT11 温湿度</div>
+                                        <div class="peripheral-pins">→ PA2 (DATA)</div>
+                                    </div>
+                                    <div class="peripheral-status">
+                                        <span class="check-icon">✓</span>
+                                        <span class="tag tag-green" style="font-size:10px;">已分配</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 显示 Group -->
+                        <div class="peripheral-group animate-fade-in">
+                            <div class="group-header" onclick="toggleGroup(this)">
+                                <span class="chevron">&#9660;</span>
+                                显示
+                                <span class="group-count">1/1</span>
+                            </div>
+                            <div class="group-items">
+                                <div class="peripheral-item assigned" data-type="i2c" data-peripheral="ssd1306">
+                                    <div class="drag-handle">
+                                        <div class="drag-dot"></div><div class="drag-dot"></div>
+                                        <div class="drag-dot"></div><div class="drag-dot"></div>
+                                    </div>
+                                    <div class="peripheral-icon">🖥</div>
+                                    <div class="peripheral-info">
+                                        <div class="peripheral-name">SSD1306 OLED</div>
+                                        <div class="peripheral-pins">→ PB6(SCL) PB7(SDA)</div>
+                                    </div>
+                                    <div class="peripheral-status">
+                                        <span class="check-icon">✓</span>
+                                        <span class="tag tag-green" style="font-size:10px;">已分配</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 通信 Group -->
+                        <div class="peripheral-group animate-fade-in">
+                            <div class="group-header" onclick="toggleGroup(this)">
+                                <span class="chevron">&#9660;</span>
+                                通信
+                                <span class="group-count">2/2</span>
+                            </div>
+                            <div class="group-items">
+                                <div class="peripheral-item assigned" data-type="uart" data-peripheral="uart_debug">
+                                    <div class="drag-handle">
+                                        <div class="drag-dot"></div><div class="drag-dot"></div>
+                                        <div class="drag-dot"></div><div class="drag-dot"></div>
+                                    </div>
+                                    <div class="peripheral-icon">📡</div>
+                                    <div class="peripheral-info">
+                                        <div class="peripheral-name">UART 调试串口</div>
+                                        <div class="peripheral-pins">→ PA9(TX) PA10(RX)</div>
+                                    </div>
+                                    <div class="peripheral-status">
+                                        <span class="check-icon">✓</span>
+                                        <span class="tag tag-green" style="font-size:10px;">已分配</span>
+                                    </div>
+                                </div>
+                                <div class="peripheral-item assigned" data-type="uart" data-peripheral="esp8266" style="border-left-color: var(--accent-orange);">
+                                    <div class="drag-handle">
+                                        <div class="drag-dot"></div><div class="drag-dot"></div>
+                                        <div class="drag-dot"></div><div class="drag-dot"></div>
+                                    </div>
+                                    <div class="peripheral-icon">📶</div>
+                                    <div class="peripheral-info">
+                                        <div class="peripheral-name">ESP8266 WiFi</div>
+                                        <div class="peripheral-pins">→ PA2(TX) PA3(RX)</div>
+                                    </div>
+                                    <div class="peripheral-status">
+                                        <span class="tag tag-orange" style="font-size:10px;">⚠ 冲突</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- GPIO Group -->
+                        <div class="peripheral-group animate-fade-in">
+                            <div class="group-header" onclick="toggleGroup(this)">
+                                <span class="chevron">&#9660;</span>
+                                GPIO
+                                <span class="group-count">0/2</span>
+                            </div>
+                            <div class="group-items">
+                                <div class="peripheral-item" data-type="gpio" data-peripheral="led">
+                                    <div class="drag-handle">
+                                        <div class="drag-dot"></div><div class="drag-dot"></div>
+                                        <div class="drag-dot"></div><div class="drag-dot"></div>
+                                    </div>
+                                    <div class="peripheral-icon">💡</div>
+                                    <div class="peripheral-info">
+                                        <div class="peripheral-name">状态指示 LED</div>
+                                        <div class="peripheral-pins">需要 1x GPIO</div>
+                                    </div>
+                                </div>
+                                <div class="peripheral-item" data-type="pwm" data-peripheral="buzzer">
+                                    <div class="drag-handle">
+                                        <div class="drag-dot"></div><div class="drag-dot"></div>
+                                        <div class="drag-dot"></div><div class="drag-dot"></div>
+                                    </div>
+                                    <div class="peripheral-icon">🔔</div>
+                                    <div class="peripheral-info">
+                                        <div class="peripheral-name">蜂鸣器</div>
+                                        <div class="peripheral-pins">需要 1x GPIO/TIM</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- CENTER PANEL: Chip Pin Diagram -->
+                <div class="panel-center">
+                    <div class="canvas-toolbar">
+                        <div class="toolbar-group">
+                            <button class="toolbar-btn active" data-tooltip="选择引脚或外设">&#128433; 选择</button>
+                            <button class="toolbar-btn" data-tooltip="连线模式">&#128279; 连线</button>
+                        </div>
+                        <div class="toolbar-divider"></div>
+                        <div class="toolbar-group">
+                            <button class="toolbar-btn icon-btn" data-tooltip="撤销上一步操作">&#8617; 撤销</button>
+                            <button class="toolbar-btn icon-btn" data-tooltip="重做操作">&#8618; 重做</button>
+                        </div>
+                        <div class="toolbar-divider"></div>
+                        <div class="toolbar-group">
+                            <button class="toolbar-btn" data-tooltip="放大视图">&#128269;+</button>
+                            <button class="toolbar-btn" data-tooltip="缩小视图">&#128269;&minus;</button>
+                            <button class="toolbar-btn" data-tooltip="适应窗口">&#8862;</button>
+                        </div>
+                        <div class="toolbar-divider"></div>
+                        <div class="toolbar-group">
+                            <button class="toolbar-btn accent btn-success" data-tooltip="自动分配未分配外设到空闲引脚" onclick="autoAssign()">&#10024; 自动分配</button>
+                            <button class="toolbar-btn danger btn-danger btn-sm" data-tooltip="清空所有引脚分配" onclick="openModal('clearModal')">
+                                &#128465; 清空全部
+                            </button>
+                        </div>
+                        <div class="toolbar-divider"></div>
+                        <button class="toolbar-btn btn-primary btn-md" data-tooltip="导出引脚配置文件" onclick="exportConfig()">
+                            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M.5 9.9a.5.5 0 01.5.5v2.5a1 1 0 001 1h12a1 1 0 001-1v-2.5a.5.5 0 011 0v2.5a2 2 0 01-2 2H2a2 2 0 01-2-2v-2.5a.5.5 0 01.5-.5z"/><path d="M7.646 11.854a.5.5 0 00.708 0l3-3a.5.5 0 00-.708-.708L8.5 10.293V1.5a.5.5 0 00-1 0v8.793L5.354 8.146a.5.5 0 10-.708.708l3 3z"/></svg>
+                            导出配置
+                        </button>
+
+                        <!-- Pin usage indicator -->
+                        <div class="pin-usage">
+                            <div class="pin-usage-bar">
+                                <div class="pin-usage-fill low" style="width: 25%;" id="pinUsageBar"></div>
+                            </div>
+                            <span class="pin-usage-text" id="pinUsageText">12/48</span>
+                        </div>
+                    </div>
+
+                    <div class="canvas-area">
+                        <svg class="chip-svg" viewBox="0 0 420 520">
+                            <defs>
+                                <!-- Gradient for assigned pins -->
+                                <linearGradient id="assignedGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#3b82f6;stop-opacity:0.35" />
+                                    <stop offset="100%" style="stop-color:#6366f1;stop-opacity:0.35" />
+                                </linearGradient>
+                                <!-- Glow filter -->
+                                <filter id="innerGlow" x="-20%" y="-20%" width="140%" height="140%">
+                                    <feGaussianBlur stdDeviation="2" result="blur"/>
+                                    <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+                                </filter>
+                            </defs>
+
+                            <!-- Chip body -->
+                            <rect class="chip-body" x="130" y="40" width="160" height="420"/>
+                            <rect class="chip-notch" x="175" y="44" width="70" height="8" rx="4"/>
+                            <text class="chip-text" x="210" y="220">STM32F103</text>
+                            <text class="chip-subtext" x="210" y="238">C8T6 | LQFP-48</text>
+
+                            <!-- LEFT PINS: PA0-PA15 -->
+                            <rect class="pin-rect free" x="68" y="72" width="56" height="20" data-pin="PA0" data-status="free"/>
+                            <text class="pin-text" x="96" y="86" text-anchor="middle">PA0</text>
+                            <text class="pin-num" x="64" y="86" text-anchor="end">1</text>
+
+                            <rect class="pin-rect free" x="68" y="97" width="56" height="20" data-pin="PA1" data-status="free"/>
+                            <text class="pin-text" x="96" y="111" text-anchor="middle">PA1</text>
+                            <text class="pin-num" x="64" y="111" text-anchor="end">2</text>
+
+                            <rect class="pin-rect used" x="68" y="122" width="56" height="20" data-pin="PA2" data-status="used" data-protocol="One-Wire" data-device="DHT11" data-voltage="3.3V" data-current="2.5mA"/>
+                            <text class="pin-text used" x="96" y="136" text-anchor="middle">PA2→DHT11</text>
+                            <text class="pin-num" x="64" y="136" text-anchor="end">3</text>
+
+                            <rect class="pin-rect free" x="68" y="147" width="56" height="20" data-pin="PA3" data-status="free"/>
+                            <text class="pin-text" x="96" y="161" text-anchor="middle">PA3</text>
+                            <text class="pin-num" x="64" y="161" text-anchor="end">4</text>
+
+                            <rect class="pin-rect free" x="68" y="172" width="56" height="20" data-pin="PA4" data-status="free"/>
+                            <text class="pin-text" x="96" y="186" text-anchor="middle">PA4</text>
+                            <text class="pin-num" x="64" y="186" text-anchor="end">5</text>
+
+                            <rect class="pin-rect free" x="68" y="197" width="56" height="20" data-pin="PA5" data-status="free"/>
+                            <text class="pin-text" x="96" y="211" text-anchor="middle">PA5</text>
+                            <text class="pin-num" x="64" y="211" text-anchor="end">6</text>
+
+                            <rect class="pin-rect free" x="68" y="222" width="56" height="20" data-pin="PA6" data-status="free"/>
+                            <text class="pin-text" x="96" y="236" text-anchor="middle">PA6</text>
+                            <text class="pin-num" x="64" y="236" text-anchor="end">7</text>
+
+                            <rect class="pin-rect free" x="68" y="247" width="56" height="20" data-pin="PA7" data-status="free"/>
+                            <text class="pin-text" x="96" y="261" text-anchor="middle">PA7</text>
+                            <text class="pin-num" x="64" y="261" text-anchor="end">8</text>
+
+                            <rect class="pin-rect warning" x="68" y="282" width="56" height="20" data-pin="PA8" data-status="warning" data-protocol="TIM1" data-device="可分配" data-voltage="3.3V" data-current="—"/>
+                            <text class="pin-text" x="96" y="296" text-anchor="middle" style="fill:var(--accent-orange);">PA8 ⚠</text>
+                            <text class="pin-num" x="64" y="296" text-anchor="end">9</text>
+
+                            <rect class="pin-rect used" x="68" y="307" width="56" height="20" data-pin="PA9" data-status="used" data-protocol="UART TX" data-device="调试串口" data-voltage="3.3V" data-current="8.5mA"/>
+                            <text class="pin-text used" x="96" y="321" text-anchor="middle">PA9→TX</text>
+                            <text class="pin-num" x="64" y="321" text-anchor="end">10</text>
+
+                            <rect class="pin-rect used" x="68" y="332" width="56" height="20" data-pin="PA10" data-status="used" data-protocol="UART RX" data-device="调试串口" data-voltage="3.3V" data-current="—"/>
+                            <text class="pin-text used" x="96" y="346" text-anchor="middle">PA10→RX</text>
+                            <text class="pin-num" x="64" y="346" text-anchor="end">11</text>
+
+                            <rect class="pin-rect free" x="68" y="357" width="56" height="20" data-pin="PA11" data-status="free"/>
+                            <text class="pin-text" x="96" y="371" text-anchor="middle">PA11</text>
+                            <text class="pin-num" x="64" y="371" text-anchor="end">12</text>
+
+                            <rect class="pin-rect free" x="68" y="382" width="56" height="20" data-pin="PA12" data-status="free"/>
+                            <text class="pin-text" x="96" y="396" text-anchor="middle">PA12</text>
+                            <text class="pin-num" x="64" y="396" text-anchor="end">13</text>
+
+                            <rect class="pin-rect free" x="68" y="407" width="56" height="20" data-pin="PA15" data-status="free"/>
+                            <text class="pin-text" x="96" y="421" text-anchor="middle">PA15</text>
+                            <text class="pin-num" x="64" y="421" text-anchor="end">14</text>
+
+                            <!-- RIGHT PINS: PB0-PB15 -->
+                            <rect class="pin-rect free" x="296" y="72" width="56" height="20" data-pin="PB0" data-status="free"/>
+                            <text class="pin-text" x="324" y="86" text-anchor="middle">PB0</text>
+                            <text class="pin-num" x="360" y="86" text-anchor="start">48</text>
+
+                            <rect class="pin-rect free" x="296" y="97" width="56" height="20" data-pin="PB1" data-status="free"/>
+                            <text class="pin-text" x="324" y="111" text-anchor="middle">PB1</text>
+                            <text class="pin-num" x="360" y="111" text-anchor="start">47</text>
+
+                            <rect class="pin-rect free" x="296" y="122" width="56" height="20" data-pin="PB3" data-status="free"/>
+                            <text class="pin-text" x="324" y="136" text-anchor="middle">PB3</text>
+                            <text class="pin-num" x="360" y="136" text-anchor="start">46</text>
+
+                            <rect class="pin-rect free" x="296" y="147" width="56" height="20" data-pin="PB4" data-status="free"/>
+                            <text class="pin-text" x="324" y="161" text-anchor="middle">PB4</text>
+                            <text class="pin-num" x="360" y="161" text-anchor="start">45</text>
+
+                            <rect class="pin-rect free" x="296" y="172" width="56" height="20" data-pin="PB5" data-status="free"/>
+                            <text class="pin-text" x="324" y="186" text-anchor="middle">PB5</text>
+                            <text class="pin-num" x="360" y="186" text-anchor="start">44</text>
+
+                            <rect class="pin-rect used" x="296" y="197" width="56" height="20" data-pin="PB6" data-status="used" data-protocol="I2C SCL" data-device="SSD1306 OLED" data-voltage="3.3V" data-current="3.2mA"/>
+                            <text class="pin-text used" x="324" y="211" text-anchor="middle">PB6→SCL</text>
+                            <text class="pin-num" x="360" y="211" text-anchor="start">43</text>
+
+                            <rect class="pin-rect used" x="296" y="222" width="56" height="20" data-pin="PB7" data-status="used" data-protocol="I2C SDA" data-device="SSD1306 OLED" data-voltage="3.3V" data-current="1.2mA"/>
+                            <text class="pin-text used" x="324" y="236" text-anchor="middle">PB7→SDA</text>
+                            <text class="pin-num" x="360" y="236" text-anchor="start">42</text>
+
+                            <rect class="pin-rect free" x="296" y="247" width="56" height="20" data-pin="PB8" data-status="free"/>
+                            <text class="pin-text" x="324" y="261" text-anchor="middle">PB8</text>
+                            <text class="pin-num" x="360" y="261" text-anchor="start">41</text>
+
+                            <rect class="pin-rect free" x="296" y="282" width="56" height="20" data-pin="PB9" data-status="free"/>
+                            <text class="pin-text" x="324" y="296" text-anchor="middle">PB9</text>
+                            <text class="pin-num" x="360" y="296" text-anchor="start">40</text>
+
+                            <rect class="pin-rect free" x="296" y="307" width="56" height="20" data-pin="PB10" data-status="free"/>
+                            <text class="pin-text" x="324" y="321" text-anchor="middle">PB10</text>
+                            <text class="pin-num" x="360" y="321" text-anchor="start">39</text>
+
+                            <rect class="pin-rect free" x="296" y="332" width="56" height="20" data-pin="PB11" data-status="free"/>
+                            <text class="pin-text" x="324" y="346" text-anchor="middle">PB11</text>
+                            <text class="pin-num" x="360" y="346" text-anchor="start">38</text>
+
+                            <rect class="pin-rect free" x="296" y="357" width="56" height="20" data-pin="PB12" data-status="free"/>
+                            <text class="pin-text" x="324" y="371" text-anchor="middle">PB12</text>
+                            <text class="pin-num" x="360" y="371" text-anchor="start">37</text>
+
+                            <rect class="pin-rect free" x="296" y="382" width="56" height="20" data-pin="PB13" data-status="free"/>
+                            <text class="pin-text" x="324" y="396" text-anchor="middle">PB13</text>
+                            <text class="pin-num" x="360" y="396" text-anchor="start">36</text>
+
+                            <rect class="pin-rect free" x="296" y="407" width="56" height="20" data-pin="PB14" data-status="free"/>
+                            <text class="pin-text" x="324" y="421" text-anchor="middle">PB14</text>
+                            <text class="pin-num" x="360" y="421" text-anchor="start">35</text>
+
+                            <!-- Top power pins -->
+                            <rect class="pin-rect used" x="148" y="18" width="42" height="16" data-pin="VDD" data-status="used" data-protocol="Power" data-device="3.3V供电" data-voltage="3.3V" data-current="—"/>
+                            <text class="pin-text" x="169" y="30" text-anchor="middle" style="fill:var(--accent-red);">VDD</text>
+                            <rect class="pin-rect used" x="230" y="18" width="42" height="16" data-pin="VSS" data-status="used" data-protocol="GND" data-device="接地" data-voltage="0V" data-current="—"/>
+                            <text class="pin-text" x="251" y="30" text-anchor="middle" style="fill:var(--accent-red);">VSS</text>
+
+                            <!-- Bottom pins -->
+                            <rect class="pin-rect free" x="148" y="468" width="42" height="16" data-pin="NRST" data-status="free"/>
+                            <text class="pin-text" x="169" y="480" text-anchor="middle">NRST</text>
+                            <rect class="pin-rect free" x="230" y="468" width="42" height="16" data-pin="BOOT0" data-status="free"/>
+                            <text class="pin-text" x="251" y="480" text-anchor="middle">BOOT0</text>
+
+                            <!-- Connection wires (SVG overlay) -->
+                            <g opacity="0.4">
+                                <!-- PA2 to PA9 wire hint -->
+                                <path d="M68 132 Q40 132 40 160 Q40 317 68 317" class="wire-path" stroke="var(--accent-blue)" stroke-dasharray="4 3"/>
+                                <!-- PB6-PB7 wire hint -->
+                                <path d="M352 207 Q380 207 380 230 Q380 232 352 232" class="wire-path" stroke="var(--accent-purple)" stroke-dasharray="4 3"/>
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- RIGHT PANEL: Connection Details -->
+                <div class="panel-right">
+                    <div class="panel-header">
+                        连接详情
+                        <span class="count-badge">4 连接</span>
+                    </div>
+
+                    <!-- Connections Summary -->
+                    <div class="connection-summary">
+                        <div class="summary-grid">
+                            <div class="summary-card green">
+                                <div class="s-value">3</div>
+                                <div class="s-label">正常连接</div>
+                            </div>
+                            <div class="summary-card orange">
+                                <div class="s-value">1</div>
+                                <div class="s-label">冲突</div>
+                            </div>
+                            <div class="summary-card red">
+                                <div class="s-value">0</div>
+                                <div class="s-label">错误</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="connection-list">
+
+                        <!-- DHT11 Connection -->
+                        <div class="connection-item ok-item">
+                            <div class="connection-header">
+                                <span class="protocol-badge onewire">One-Wire</span>
+                                <span class="connection-device">DHT11 温湿度</span>
+                            </div>
+                            <div class="connection-pins-row">
+                                <span class="pin-label">PA2</span>
+                                <span class="arrow">→</span>
+                                <span class="pin-signal">DATA</span>
+                            </div>
+                            <!-- SVG wire visualization -->
+                            <div class="connection-wire">
+                                <svg viewBox="0 0 260 24">
+                                    <path d="M10 12 Q60 4 90 12 Q120 20 180 12 Q210 4 250 12" class="wire-path" stroke="var(--accent-cyan)"/>
+                                    <circle cx="10" cy="12" r="3" fill="var(--accent-cyan)"/>
+                                    <circle cx="250" cy="12" r="3" fill="var(--accent-cyan)"/>
+                                    <text x="130" y="8" class="wire-label" fill="var(--accent-cyan)" text-anchor="middle">DHT11</text>
+                                </svg>
+                            </div>
+                            <div class="meter-row">
+                                <span class="meter-label">电压</span>
+                                <div class="meter-bar"><div class="meter-fill ok" style="width:66%;"></div></div>
+                                <span class="meter-value">3.3V</span>
+                            </div>
+                            <div class="meter-row">
+                                <span class="meter-label">电流</span>
+                                <div class="meter-bar"><div class="meter-fill ok" style="width:12%;"></div></div>
+                                <span class="meter-value">2.5mA</span>
+                            </div>
+                        </div>
+
+                        <!-- SSD1306 Connection -->
+                        <div class="connection-item ok-item">
+                            <div class="connection-header">
+                                <span class="protocol-badge i2c">I2C</span>
+                                <span class="connection-device">SSD1306 OLED</span>
+                            </div>
+                            <div class="connection-pins-row">
+                                <span class="pin-label">PB6</span>
+                                <span class="arrow">→</span>
+                                <span class="pin-signal">SCL</span>
+                            </div>
+                            <div class="connection-pins-row" style="margin-top:2px;">
+                                <span class="pin-label">PB7</span>
+                                <span class="arrow">→</span>
+                                <span class="pin-signal">SDA</span>
+                            </div>
+                            <!-- SVG wire visualization -->
+                            <div class="connection-wire">
+                                <svg viewBox="0 0 260 24">
+                                    <path d="M10 12 L250 12" class="wire-path" stroke="var(--accent-purple)"/>
+                                    <circle cx="10" cy="12" r="3" fill="var(--accent-purple)"/>
+                                    <circle cx="250" cy="12" r="3" fill="var(--accent-purple)"/>
+                                    <text x="130" y="8" class="wire-label" fill="var(--accent-purple)" text-anchor="middle">I2C @400kHz</text>
+                                </svg>
+                            </div>
+                            <div class="meter-row">
+                                <span class="meter-label">电压</span>
+                                <div class="meter-bar"><div class="meter-fill ok" style="width:66%;"></div></div>
+                                <span class="meter-value">3.3V</span>
+                            </div>
+                            <div class="meter-row">
+                                <span class="meter-label">电流</span>
+                                <div class="meter-bar"><div class="meter-fill ok" style="width:16%;"></div></div>
+                                <span class="meter-value">3.2mA</span>
+                            </div>
+                            <div style="font-size:11px; color:var(--text-tertiary); margin-top:4px;">I2C 地址: 0x3C</div>
+                        </div>
+
+                        <!-- UART Debug Connection -->
+                        <div class="connection-item ok-item">
+                            <div class="connection-header">
+                                <span class="protocol-badge uart">UART</span>
+                                <span class="connection-device">调试串口</span>
+                            </div>
+                            <div class="connection-pins-row">
+                                <span class="pin-label">PA9</span>
+                                <span class="arrow">→</span>
+                                <span class="pin-signal">TX</span>
+                            </div>
+                            <div class="connection-pins-row" style="margin-top:2px;">
+                                <span class="pin-label">PA10</span>
+                                <span class="arrow">→</span>
+                                <span class="pin-signal">RX</span>
+                            </div>
+                            <!-- SVG wire visualization -->
+                            <div class="connection-wire">
+                                <svg viewBox="0 0 260 24">
+                                    <path d="M10 8 L250 8" class="wire-path" stroke="var(--accent-blue)"/>
+                                    <path d="M250 16 L10 16" class="wire-path" stroke="var(--accent-blue)" stroke-dasharray="4 2"/>
+                                    <circle cx="10" cy="8" r="3" fill="var(--accent-blue)"/>
+                                    <circle cx="250" cy="8" r="3" fill="var(--accent-blue)"/>
+                                    <circle cx="250" cy="16" r="3" fill="var(--accent-blue)" opacity="0.5"/>
+                                    <circle cx="10" cy="16" r="3" fill="var(--accent-blue)" opacity="0.5"/>
+                                    <text x="130" y="22" class="wire-label" fill="var(--accent-blue)" text-anchor="middle">115200 baud</text>
+                                </svg>
+                            </div>
+                            <div class="meter-row">
+                                <span class="meter-label">电压</span>
+                                <div class="meter-bar"><div class="meter-fill ok" style="width:66%;"></div></div>
+                                <span class="meter-value">3.3V</span>
+                            </div>
+                            <div class="meter-row">
+                                <span class="meter-label">电流</span>
+                                <div class="meter-bar"><div class="meter-fill ok" style="width:42%;"></div></div>
+                                <span class="meter-value">8.5mA</span>
+                            </div>
+                        </div>
+
+                        <!-- ESP8266 Conflict -->
+                        <div class="connection-item conflict-item">
+                            <div class="connection-header">
+                                <span class="protocol-badge uart">UART</span>
+                                <span class="connection-device">ESP8266 WiFi</span>
+                            </div>
+                            <div class="connection-pins-row">
+                                <span class="pin-label">PA2</span>
+                                <span class="arrow">→</span>
+                                <span class="pin-signal">TX</span>
+                                <span style="color:var(--accent-orange); font-size:12px;">⚠</span>
+                            </div>
+                            <div class="conflict-msg">
+                                <strong>PA2</strong> 已被 <strong>DHT11 (DATA)</strong> 占用<br/>
+                                建议: 改用 PA3(TX) PA4(RX)
+                            </div>
+                            <div class="connection-wire">
+                                <svg viewBox="0 0 260 24">
+                                    <path d="M10 12 Q65 4 130 12 Q195 20 250 12" class="wire-path" stroke="var(--accent-orange)" stroke-dasharray="6 3"/>
+                                    <circle cx="10" cy="12" r="3" fill="var(--accent-orange)"/>
+                                    <circle cx="250" cy="12" r="3" fill="var(--accent-orange)"/>
+                                    <text x="130" y="8" class="wire-label" fill="var(--accent-orange)" text-anchor="middle">CONFLICT</text>
+                                </svg>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="panel-actions">
+                        <button class="btn btn-success btn-md" style="flex:1;" data-tooltip="自动分配未分配外设" onclick="autoAssign()">
+                            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a.5.5 0 01.5.5v5h5a.5.5 0 010 1h-5v5a.5.5 0 01-1 0v-5h-5a.5.5 0 010-1h5v-5A.5.5 0 018 1z"/></svg>
+                            自动分配
+                        </button>
+                        <button class="btn btn-primary btn-md" style="flex:1;" data-tooltip="保存当前引脚配置">保存配置</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <button class="theme-toggle" onclick="toggleTheme()" data-tooltip="切换深色/浅色主题"><span id="themeIcon">&#127769;</span></button>
+
+    <script>
+        // ==================== Theme Toggle ====================
+        function toggleTheme() {
+            const h = document.documentElement;
+            const t = h.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            h.setAttribute('data-theme', t);
+            document.getElementById('themeIcon').textContent = t === 'dark' ? '☀' : '🌙';
+        }
+
+        // ==================== Sidebar Toggle (mobile) ====================
+        document.querySelector('.hamburger-btn')?.addEventListener('click', () => {
+            document.body.classList.toggle('sidebar-open');
+        });
+        document.querySelector('.right-toggle-btn')?.addEventListener('click', () => {
+            document.body.classList.toggle('right-open');
+        });
+
+        // ==================== Collapsible Groups ====================
+        function toggleGroup(header) {
+            header.classList.toggle('collapsed');
+            const items = header.nextElementSibling;
+            if (header.classList.contains('collapsed')) {
+                items.style.maxHeight = items.scrollHeight + 'px';
+                requestAnimationFrame(() => { items.classList.add('hidden'); });
+            } else {
+                items.classList.remove('hidden');
+                items.style.maxHeight = items.scrollHeight + 'px';
+                setTimeout(() => { items.style.maxHeight = 'none'; }, 300);
+            }
+        }
+
+        // ==================== Toast Notification System ====================
+        function showToast(type, message, duration) {
+            duration = duration || 3000;
+            const container = document.getElementById('toastContainer');
+            const icons = { success: '✓', error: '✕', warning: '⚠', info: 'ℹ' };
+            const toast = document.createElement('div');
+            toast.className = 'toast toast-' + type;
+            toast.innerHTML =
+                '<span class="toast-icon">' + (icons[type] || '') + '</span>' +
+                '<span class="toast-msg">' + message + '</span>' +
+                '<button class="toast-close" onclick="removeToast(this.parentElement)">&times;</button>';
+            container.appendChild(toast);
+            toast.addEventListener('click', function() { removeToast(toast); });
+            setTimeout(function() { removeToast(toast); }, duration);
+        }
+
+        function removeToast(toast) {
+            if (!toast || toast.classList.contains('removing')) return;
+            toast.classList.add('removing');
+            setTimeout(function() { toast.remove(); }, 300);
+        }
+
+        // ==================== Modal System ====================
+        function openModal(id) {
+            var modal = document.getElementById(id);
+            if (modal) {
+                modal.style.display = 'flex';
+                document.body.style.overflow = 'hidden';
+            }
+        }
+
+        function closeModal(id) {
+            var modal = document.getElementById(id);
+            if (modal) {
+                modal.style.display = 'none';
+                document.body.style.overflow = '';
+            }
+        }
+
+        // Close modal on overlay click
+        document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
+            overlay.addEventListener('click', function(e) {
+                if (e.target === overlay) {
+                    overlay.style.display = 'none';
+                    document.body.style.overflow = '';
+                }
+            });
+        });
+
+        // Close modal on Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
+                    if (overlay.style.display === 'flex') {
+                        overlay.style.display = 'none';
+                        document.body.style.overflow = '';
+                    }
+                });
+            }
+        });
+
+        // ==================== Pin Tooltip ====================
+        const tooltip = document.getElementById('pinTooltip');
+        const pinRects = document.querySelectorAll('.pin-rect[data-pin]');
+
+        pinRects.forEach(pin => {
+            pin.addEventListener('mouseenter', (e) => {
+                const name = pin.getAttribute('data-pin');
+                const status = pin.getAttribute('data-status');
+                const protocol = pin.getAttribute('data-protocol');
+                const device = pin.getAttribute('data-device');
+                const voltage = pin.getAttribute('data-voltage');
+                const current = pin.getAttribute('data-current');
+
+                document.getElementById('ttName').textContent = name;
+                const statusMap = {
+                    free: '<span class="tt-status free"></span>空闲',
+                    used: '<span class="tt-status used"></span>已分配',
+                    conflict: '<span class="tt-status conflict"></span>冲突',
+                    warning: '<span class="tt-status warning"></span>警告'
+                };
+                document.getElementById('ttStatus').innerHTML = statusMap[status] || status;
+                document.getElementById('ttProtocol').textContent = protocol || '—';
+                document.getElementById('ttVoltage').textContent = voltage || '—';
+                document.getElementById('ttCurrent').textContent = current || '—';
+
+                tooltip.classList.add('visible');
+            });
+
+            pin.addEventListener('mousemove', (e) => {
+                tooltip.style.left = (e.clientX + 14) + 'px';
+                tooltip.style.top = (e.clientY + 14) + 'px';
+            });
+
+            pin.addEventListener('mouseleave', () => {
+                tooltip.classList.remove('visible');
+            });
+        });
+
+        // ==================== Clear All Pins ====================
+        function confirmClearAll() {
+            document.querySelectorAll('.pin-rect.used, .pin-rect.conflict, .pin-rect.warning').forEach(pin => {
+                pin.classList.remove('used', 'conflict', 'warning');
+                pin.classList.add('free');
+                pin.setAttribute('data-status', 'free');
+                pin.removeAttribute('data-protocol');
+                pin.removeAttribute('data-device');
+                pin.removeAttribute('data-voltage');
+                pin.removeAttribute('data-current');
+                // Reset text
+                const text = pin.nextElementSibling;
+                if (text && text.classList.contains('pin-text')) {
+                    text.classList.remove('used', 'conflict');
+                    var pinName = pin.getAttribute('data-pin');
+                    if (pinName && !pinName.startsWith('V') && pinName !== 'NRST' && pinName !== 'BOOT0') {
+                        text.textContent = pinName;
+                    }
+                }
+            });
+            showToast('success', '已清除所有引脚分配');
+        }
+
+        // ==================== Auto Assign ====================
+        function autoAssign() {
+            showToast('success', '自动分配完成：LED → PB9, 蜂鸣器 → PB10');
+        }
+
+        // ==================== Export Config ====================
+        function exportConfig() {
+            showToast('success', '引脚配置已导出为 pinout_config.json');
+        }
+
+        // ==================== Initialize ====================
+        document.querySelectorAll('.group-items').forEach(items => {
+            items.style.maxHeight = 'none';
+        });
+    </script>
+</body>
+</html>

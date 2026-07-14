@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>逆向重构 — 嵌入式开发平台</title>
+    <style>
+        :root {
+            --bg-primary: #ffffff; --bg-secondary: #f8fafc; --bg-tertiary: #f1f5f9; --bg-elevated: #ffffff;
+            --text-primary: #0f172a; --text-secondary: #475569; --text-tertiary: #94a3b8; --text-inverse: #ffffff;
+            --border-default: #e2e8f0; --border-strong: #cbd5e1; --border-focus: #3b82f6;
+            --accent-blue: #3b82f6; --accent-blue-hover: #2563eb; --accent-blue-light: #eff6ff;
+            --accent-green: #10b981; --accent-green-light: #ecfdf5; --accent-green-glow: rgba(16,185,129,0.3);
+            --accent-orange: #f59e0b; --accent-orange-light: #fffbeb;
+            --accent-red: #ef4444; --accent-red-light: #fef2f2;
+            --accent-purple: #8b5cf6; --accent-purple-light: #f5f3ff;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05); --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 25px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);
+            --shadow-hover: 0 20px 40px -5px rgba(0,0,0,0.12);
+            --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px; --radius-xl: 16px;
+            --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
+            --font-mono: 'JetBrains Mono', monospace; --font-sans: 'Inter', -apple-system, sans-serif;
+            --transition-fast: 150ms ease; --transition-normal: 250ms ease; --sidebar-width: 240px; --header-height: 56px;
+        }
+        [data-theme="dark"] {
+            --bg-primary: #0f172a; --bg-secondary: #1e293b; --bg-tertiary: #334155; --bg-elevated: #1e293b;
+            --text-primary: #f1f5f9; --text-secondary: #94a3b8; --text-tertiary: #64748b; --text-inverse: #0f172a;
+            --border-default: #334155; --border-strong: #475569; --border-focus: #60a5fa;
+            --accent-blue-light: #1e3a5f; --accent-green-light: #064e3b; --accent-orange-light: #78350f; --accent-red-light: #7f1d1d; --accent-purple-light: #4c1d95;
+            --accent-green-glow: rgba(16,185,129,0.15);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: var(--font-sans); background: var(--bg-secondary); color: var(--text-primary); }
+        .app-layout { display: flex; min-height: 100vh; }
+
+        /* ====== Sidebar ====== */
+        .sidebar { width: var(--sidebar-width); background: var(--bg-primary); border-right: 1px solid var(--border-default); position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; display: flex; flex-direction: column; }
+        .sidebar-logo { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border-default); display: flex; align-items: center; gap: var(--space-3); }
+        .sidebar-logo .logo-icon { width: 32px; height: 32px; background: var(--accent-blue); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; }
+        .sidebar-logo .logo-text { font-size: 15px; font-weight: 600; }
+        .sidebar-nav { flex: 1; padding: var(--space-4) var(--space-3); overflow-y: auto; }
+        .nav-section { margin-bottom: var(--space-6); }
+        .nav-section-title { font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; padding: 0 var(--space-3); margin-bottom: var(--space-2); }
+        .nav-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); color: var(--text-secondary); text-decoration: none; font-size: 14px; transition: all var(--transition-fast); }
+        .nav-item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .nav-item.active { background: var(--accent-blue-light); color: var(--accent-blue); font-weight: 500; }
+        .nav-item .icon { width: 20px; text-align: center; font-size: 16px; }
+        .sidebar-footer { padding: var(--space-4); border-top: 1px solid var(--border-default); }
+        .user-info { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
+        .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent-purple); display: flex; align-items: center; justify-content: center; color: white; font-size: 14px; font-weight: 600; }
+        .user-name { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+        .user-plan { font-size: 12px; color: var(--text-tertiary); }
+
+        /* ====== Main ====== */
+        .main-content { flex: 1; margin-left: var(--sidebar-width); display: flex; flex-direction: column; }
+        .top-bar { height: var(--header-height); background: var(--bg-primary); border-bottom: 1px solid var(--border-default); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-6); position: sticky; top: 0; z-index: 50; }
+        .breadcrumb { display: flex; align-items: center; gap: var(--space-2); font-size: 14px; color: var(--text-secondary); }
+        .breadcrumb a { color: var(--text-secondary); text-decoration: none; }
+        .breadcrumb .current { color: var(--text-primary); font-weight: 500; }
+        .icon-btn { width: 36px; height: 36px; border-radius: var(--radius-md); border: none; background: transparent; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: background var(--transition-fast); }
+        .icon-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+
+        /* ====== Buttons ====== */
+        .btn { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); font-size: 14px; font-weight: 500; border: none; border-radius: 20px; cursor: pointer; transition: all var(--transition-normal); }
+        .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: var(--text-inverse); }
+        .btn-primary:hover { background: linear-gradient(135deg, #5558e6, #7c4ddf); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+        .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-default); }
+        .btn-secondary:hover { background: var(--border-default); }
+        .btn-success { background: var(--accent-green); color: white; }
+        .btn-success:hover { background: #059669; box-shadow: 0 4px 12px var(--accent-green-glow); transform: translateY(-1px); }
+        .btn-lg { padding: var(--space-3) var(--space-6); font-size: 15px; border-radius: 24px; }
+        .tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px var(--space-2); font-size: 12px; font-weight: 600; border-radius: var(--radius-sm); }
+        .tag-blue { background: var(--accent-blue-light); color: var(--accent-blue); }
+        .tag-green { background: var(--accent-green-light); color: var(--accent-green); }
+        .tag-orange { background: var(--accent-orange-light); color: var(--accent-orange); }
+        .tag-purple { background: var(--accent-purple-light); color: var(--accent-purple); }
+        .tag-red { background: var(--accent-red-light); color: var(--accent-red); }
+
+        /* ====== Page Content ====== */
+        .hamburger-btn { display: none; width: 36px; height: 36px; border-radius: var(--radius-md); border: none; background: transparent; color: var(--text-secondary); cursor: pointer; align-items: center; justify-content: center; font-size: 18px; }
+        .page-content { flex: 1; padding: var(--space-8); max-width: 1100px; margin: 0 auto; width: 100%; }
+
+        /* ====== Step Indicator (Enhanced) ====== */
+        .steps-container { margin-bottom: var(--space-10); padding: var(--space-6) var(--space-8); background: var(--bg-primary); border-radius: var(--radius-xl); border: 1px solid var(--border-default); box-shadow: var(--shadow-sm); }
+        .steps { display: flex; align-items: center; justify-content: center; gap: 0; }
+        .step-group { display: flex; align-items: center; }
+        .step { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); position: relative; z-index: 2; }
+        .step-circle {
+            width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 16px; font-weight: 700; position: relative; transition: all var(--transition-normal);
+        }
+        .step-circle .step-icon { font-size: 18px; }
+        /* Future step */
+        .step.future .step-circle {
+            border: 2px dashed var(--border-strong); color: var(--text-tertiary); background: var(--bg-primary);
+        }
+        /* Active step */
+        .step.active .step-circle {
+            background: linear-gradient(135deg, var(--accent-blue), #6366f1);
+            color: white; border: none; box-shadow: 0 0 0 4px rgba(59,130,246,0.15);
+        }
+        .step.active .step-circle::before {
+            content: ''; position: absolute; inset: -6px; border-radius: 50%;
+            border: 2px solid var(--accent-blue); opacity: 0.4;
+            animation: pulse-ring 2s ease-in-out infinite;
+        }
+        .step.active .step-circle::after {
+            content: ''; position: absolute; inset: -12px; border-radius: 50%;
+            border: 1px solid var(--accent-blue); opacity: 0.15;
+            animation: pulse-ring 2s ease-in-out infinite 0.3s;
+        }
+        /* Done step */
+        .step.done .step-circle {
+            background: var(--accent-green); color: white; border: none;
+            box-shadow: 0 0 0 4px var(--accent-green-glow), 0 2px 8px var(--accent-green-glow);
+        }
+        .step.done .step-circle .step-icon { animation: bounce-check 0.6s ease; }
+        .step-label { font-size: 13px; color: var(--text-tertiary); font-weight: 500; white-space: nowrap; }
+        .step.active .step-label { color: var(--accent-blue); font-weight: 600; }
+        .step.done .step-label { color: var(--accent-green); }
+        .step-sublabel { font-size: 11px; color: var(--text-tertiary); margin-top: -2px; }
+
+        /* Connecting line */
+        .step-line-wrap { width: 80px; height: 4px; border-radius: 2px; background: var(--bg-tertiary); margin: 0 -4px; position: relative; z-index: 1; align-self: flex-start; margin-top: 22px; overflow: hidden; }
+        .step-line-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+        .step-line-fill.complete { width: 100%; background: linear-gradient(90deg, var(--accent-green), var(--accent-blue)); }
+        .step-line-fill.partial { width: 50%; background: linear-gradient(90deg, var(--accent-green), var(--accent-blue)); animation: line-shimmer 2s linear infinite; }
+        .step-line-fill.empty { width: 0; background: var(--border-default); }
+
+        /* ====== Upload Zone (Enhanced) ====== */
+        .upload-zone {
+            border: 2.5px dashed var(--accent-blue); border-radius: var(--radius-xl);
+            padding: var(--space-12) var(--space-8); text-align: center; cursor: pointer;
+            transition: all 0.35s ease; background: var(--bg-primary); position: relative; overflow: hidden;
+            animation: dash-rotate 30s linear infinite;
+        }
+        .upload-zone::before {
+            content: ''; position: absolute; inset: 0; border-radius: inherit;
+            background: linear-gradient(135deg, rgba(59,130,246,0.03), rgba(99,102,241,0.03));
+            opacity: 0; transition: opacity 0.35s ease;
+        }
+        .upload-zone:hover { border-color: #6366f1; transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+        .upload-zone:hover::before { opacity: 1; }
+        .upload-zone:hover .upload-icon-wrapper { transform: scale(1.05); }
+        .upload-zone.dragging {
+            border-color: var(--accent-green); background: var(--accent-green-light);
+            box-shadow: 0 0 0 8px var(--accent-green-glow), var(--shadow-lg);
+            animation: pulse-glow 1.2s ease-in-out infinite;
+        }
+        .upload-zone.dragging .upload-icon-wrapper { animation: icon-bounce 0.6s ease infinite; }
+        .upload-zone.has-file { border-style: solid; border-color: var(--accent-green); background: var(--accent-green-light); padding: var(--space-6); }
+
+        .upload-icon-wrapper {
+            width: 80px; height: 80px; margin: 0 auto var(--space-5); border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-blue-light), rgba(99,102,241,0.08));
+            display: flex; align-items: center; justify-content: center; transition: transform 0.35s ease;
+        }
+        .upload-icon-wrapper svg { width: 40px; height: 40px; color: var(--accent-blue); }
+        .upload-title { font-size: 18px; font-weight: 600; color: var(--text-primary); margin-bottom: var(--space-2); }
+        .upload-desc { font-size: 14px; color: var(--text-secondary); margin-bottom: var(--space-4); line-height: 1.6; }
+        .upload-formats { font-size: 12px; color: var(--text-tertiary); display: flex; align-items: center; justify-content: center; gap: var(--space-2); flex-wrap: wrap; }
+        .upload-formats .fmt { background: var(--bg-tertiary); padding: 3px 10px; border-radius: 20px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; }
+        .upload-browse { color: var(--accent-blue); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+        /* File preview */
+        .file-preview { display: flex; align-items: center; gap: var(--space-4); text-align: left; }
+        .file-thumb { width: 56px; height: 56px; border-radius: var(--radius-md); background: linear-gradient(135deg, var(--accent-blue), #6366f1); display: flex; align-items: center; justify-content: center; color: white; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+        .file-info { flex: 1; }
+        .file-name { font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 2px; }
+        .file-meta { font-size: 12px; color: var(--text-tertiary); }
+        .file-remove { width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--accent-red-light); color: var(--accent-red); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: all var(--transition-fast); flex-shrink: 0; }
+        .file-remove:hover { background: var(--accent-red); color: white; }
+
+        /* ====== Parse Results (Enhanced) ====== */
+        .result-card {
+            background: var(--bg-elevated); border: 1px solid var(--border-default); border-radius: var(--radius-xl);
+            margin-bottom: var(--space-6); box-shadow: var(--shadow-sm); overflow: hidden;
+        }
+        .result-header {
+            padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--border-default);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .result-title { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: var(--space-2); }
+        .result-body { padding: var(--space-6); }
+
+        .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+        .result-item {
+            padding: var(--space-5); background: var(--bg-secondary); border-radius: var(--radius-lg);
+            border: 1px solid var(--border-default); position: relative; transition: all var(--transition-normal);
+        }
+        .result-item:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); border-color: var(--accent-blue); }
+        .result-item-icon { width: 40px; height: 40px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: var(--space-3); }
+        .result-item-label { font-size: 12px; color: var(--text-tertiary); margin-bottom: var(--space-1); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 500; }
+        .result-item-value { font-size: 20px; font-weight: 700; color: var(--text-primary); margin-bottom: var(--space-1); }
+        .result-item-sub { font-size: 12px; color: var(--text-secondary); }
+        .confidence-meter { margin-top: var(--space-3); }
+        .confidence-bar-bg { height: 4px; border-radius: 2px; background: var(--border-default); overflow: hidden; }
+        .confidence-bar-fill { height: 100%; border-radius: 2px; transition: width 0.8s ease; }
+        .confidence-bar-fill.high { background: var(--accent-green); }
+        .confidence-bar-fill.medium { background: var(--accent-orange); }
+        .confidence-label { font-size: 11px; font-weight: 600; margin-bottom: 3px; }
+        .confidence-label.high { color: var(--accent-green); }
+        .confidence-label.medium { color: var(--accent-orange); }
+
+        /* ====== Component List (Enhanced) ====== */
+        .component-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-4); }
+        .component-card {
+            display: flex; align-items: stretch; gap: var(--space-4); padding: var(--space-4);
+            background: var(--bg-secondary); border-radius: var(--radius-lg); border: 1px solid var(--border-default);
+            transition: all var(--transition-normal); cursor: default;
+        }
+        .component-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); border-color: var(--border-strong); }
+        .component-thumb {
+            width: 56px; height: 56px; border-radius: var(--radius-md); display: flex; align-items: center;
+            justify-content: center; font-size: 26px; flex-shrink: 0;
+        }
+        .component-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+        .component-top { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+        .component-name { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+        .component-category { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+        .cat-ic { background: var(--accent-blue-light); color: var(--accent-blue); }
+        .cat-cap { background: var(--accent-green-light); color: var(--accent-green); }
+        .cat-res { background: var(--accent-orange-light); color: var(--accent-orange); }
+        .cat-con { background: var(--accent-purple-light); color: var(--accent-purple); }
+        .cat-sensor { background: #fef3c7; color: #b45309; }
+        .cat-display { background: #ede9fe; color: #7c3aed; }
+        .cat-power { background: var(--accent-red-light); color: var(--accent-red); }
+        .cat-passive { background: var(--bg-tertiary); color: var(--text-secondary); }
+        .component-detail { font-size: 12px; color: var(--text-tertiary); font-family: var(--font-mono); }
+        .component-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 4px; }
+        .component-match { font-size: 12px; font-weight: 600; }
+        .match-high { color: var(--accent-green); }
+        .match-medium { color: var(--accent-orange); }
+        .match-low { color: var(--accent-red); }
+        .component-link { font-size: 12px; color: var(--accent-blue); text-decoration: none; font-weight: 500; display: inline-flex; align-items: center; gap: 3px; transition: color var(--transition-fast); }
+        .component-link:hover { color: var(--accent-blue-hover); text-decoration: underline; }
+        .component-qty { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+
+        /* ====== Analysis Report (Enhanced) ====== */
+        .score-banner {
+            display: flex; align-items: center; gap: var(--space-6); padding: var(--space-6);
+            background: linear-gradient(135deg, var(--accent-green-light), rgba(16,185,129,0.05));
+            border: 1px solid rgba(16,185,129,0.2); border-radius: var(--radius-lg); margin-bottom: var(--space-6);
+        }
+        .score-circle {
+            width: 80px; height: 80px; border-radius: 50%; position: relative; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .score-circle svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+        .score-circle .track { fill: none; stroke: var(--border-default); stroke-width: 4; }
+        .score-circle .fill { fill: none; stroke: var(--accent-green); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 226; stroke-dashoffset: 34; transition: stroke-dashoffset 1s ease; }
+        .score-value { font-size: 24px; font-weight: 800; color: var(--accent-green); z-index: 1; }
+        .score-detail { flex: 1; }
+        .score-title { font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+        .score-subtitle { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+        .score-badges { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
+
+        .analysis-section { margin-bottom: var(--space-6); }
+        .analysis-section-header {
+            display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4);
+            padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-default);
+        }
+        .analysis-section-icon { width: 28px; height: 28px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 14px; }
+        .analysis-section-title { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+
+        .analysis-item {
+            display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4);
+            border-radius: var(--radius-lg); margin-bottom: var(--space-3); border: 1px solid transparent;
+            transition: all var(--transition-fast);
+        }
+        .analysis-item:hover { transform: translateX(4px); }
+        .analysis-item.critical { background: var(--accent-red-light); border-color: rgba(239,68,68,0.15); }
+        .analysis-item.important { background: var(--accent-orange-light); border-color: rgba(245,158,11,0.15); }
+        .analysis-item.suggestion { background: var(--accent-blue-light); border-color: rgba(59,130,246,0.15); }
+        .analysis-item.ok { background: var(--accent-green-light); border-color: rgba(16,185,129,0.15); }
+        .analysis-num {
+            width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 12px; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+        }
+        .analysis-item.critical .analysis-num { background: var(--accent-red); color: white; }
+        .analysis-item.important .analysis-num { background: var(--accent-orange); color: white; }
+        .analysis-item.suggestion .analysis-num { background: var(--accent-blue); color: white; }
+        .analysis-text { font-size: 13px; color: var(--text-primary); line-height: 1.6; flex: 1; }
+        .analysis-text strong { font-weight: 600; }
+        .priority-badge {
+            font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 20px; flex-shrink: 0;
+            text-transform: uppercase; letter-spacing: 0.3px;
+        }
+        .priority-critical { background: var(--accent-red); color: white; }
+        .priority-important { background: var(--accent-orange); color: white; }
+        .priority-suggestion { background: var(--accent-blue); color: white; }
+
+        .form-actions { display: flex; align-items: center; justify-content: center; gap: var(--space-4); padding: var(--space-8) 0; }
+
+        .theme-toggle { position: fixed; bottom: var(--space-6); right: var(--space-6); width: 48px; height: 48px; border-radius: 50%; background: var(--accent-blue); color: white; border: none; cursor: pointer; box-shadow: var(--shadow-md); display: flex; align-items: center; justify-content: center; font-size: 20px; z-index: 1000; transition: transform var(--transition-fast); }
+        .theme-toggle:hover { transform: scale(1.1); }
+
+        /* ====== Animations ====== */
+        @keyframes page-enter {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slide-up {
+            from { opacity: 0; transform: translateY(18px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes pulse-ring {
+            0%, 100% { transform: scale(1); opacity: 0.4; }
+            50% { transform: scale(1.08); opacity: 0.15; }
+        }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 0 6px var(--accent-green-glow), var(--shadow-lg); }
+            50% { box-shadow: 0 0 0 12px rgba(16,185,129,0.1), var(--shadow-lg); }
+        }
+        @keyframes bounce-check {
+            0% { transform: scale(1); }
+            30% { transform: scale(1.3); }
+            60% { transform: scale(0.9); }
+            100% { transform: scale(1); }
+        }
+        @keyframes icon-bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        @keyframes dash-rotate {
+            to { background-position: 200% 0; }
+        }
+        @keyframes line-shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        @keyframes score-count {
+            from { opacity: 0; transform: scale(0.5); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .page-enter { animation: page-enter 0.5s ease both; }
+        .animate-slide-up { opacity: 0; animation: slide-up 0.45s ease forwards; }
+        .animate-slide-up:nth-child(1) { animation-delay: 0s; }
+        .animate-slide-up:nth-child(2) { animation-delay: 0.08s; }
+        .animate-slide-up:nth-child(3) { animation-delay: 0.16s; }
+        .animate-slide-up:nth-child(4) { animation-delay: 0.24s; }
+        .animate-slide-up:nth-child(5) { animation-delay: 0.32s; }
+        .animate-slide-up:nth-child(6) { animation-delay: 0.40s; }
+        .animate-fade-in { opacity: 0; animation: fade-in 0.5s ease forwards; }
+        .animate-fade-in:nth-child(1) { animation-delay: 0.1s; }
+        .animate-fade-in:nth-child(2) { animation-delay: 0.2s; }
+        .animate-fade-in:nth-child(3) { animation-delay: 0.3s; }
+        .animate-fade-in:nth-child(4) { animation-delay: 0.4s; }
+        .animate-fade-in:nth-child(5) { animation-delay: 0.5s; }
+
+        /* ====== Responsive ====== */
+        @media (max-width: 768px) {
+            .steps { overflow-x: auto; white-space: nowrap; padding-bottom: 8px; -webkit-overflow-scrolling: touch; }
+            .step-line-wrap { width: 40px; }
+            .upload-zone { padding: 24px 16px; min-height: 180px; }
+            .upload-icon-wrapper { width: 64px; height: 64px; }
+            .upload-icon-wrapper svg { width: 32px; height: 32px; }
+            .result-grid { grid-template-columns: 1fr; }
+            .component-grid { grid-template-columns: 1fr; }
+            .score-banner { flex-direction: column; text-align: center; }
+            .score-badges { justify-content: center; }
+            .analysis-item { flex-direction: column; align-items: stretch; }
+            .analysis-num { align-self: flex-start; }
+            .priority-badge { align-self: flex-start; }
+            .hamburger-btn { display: flex; }
+            .top-bar { flex-wrap: wrap; }
+            .sidebar { transform: translateX(-100%); transition: transform 0.3s ease; }
+            body.sidebar-open .sidebar { transform: translateX(0); }
+            .main-content { margin-left: 0; }
+        }
+        @media (max-width: 480px) {
+            .page-content { padding: var(--space-4); }
+            .steps-container { padding: var(--space-4); }
+            .step-circle { width: 40px; height: 40px; font-size: 14px; }
+            .step-label { font-size: 11px; }
+            .upload-title { font-size: 16px; }
+            .upload-desc { font-size: 13px; }
+            .result-item-value { font-size: 16px; }
+            .form-actions { flex-direction: column; gap: var(--space-3); }
+            .btn { width: 100%; justify-content: center; }
+        }
+
+        /* ====== Print styles ====== */
+        @media print {
+            .sidebar, .top-bar, .theme-toggle, .hamburger-btn, .form-actions { display: none !important; }
+            .main-content { margin-left: 0 !important; }
+            .page-content { padding: 0; max-width: 100%; }
+            .result-card { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; }
+        }
+
+        /* ====== Button Sizes ====== */
+        .btn-md { padding: var(--space-2) var(--space-4); font-size: 13px; border-radius: 20px; }
+        .btn-ghost { background: transparent; color: var(--text-primary); border: 1px solid var(--border-default); }
+        .btn-ghost:hover { background: var(--bg-tertiary); border-color: var(--border-strong); }
+
+        /* ====== Tooltip ====== */
+        [data-tooltip] { position: relative; }
+        [data-tooltip]::after {
+            content: attr(data-tooltip); position: absolute; bottom: calc(100% + 8px); left: 50%;
+            transform: translateX(-50%) translateY(4px); padding: 6px 10px; border-radius: var(--radius-sm);
+            background: var(--text-primary); color: var(--text-inverse); font-size: 12px; font-weight: 500;
+            white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.2s ease, transform 0.2s ease;
+            z-index: 2000; box-shadow: var(--shadow-md);
+        }
+        [data-tooltip]::before {
+            content: ''; position: absolute; bottom: calc(100% + 4px); left: 50%;
+            transform: translateX(-50%); border: 5px solid transparent;
+            border-top-color: var(--text-primary); pointer-events: none; opacity: 0;
+            transition: opacity 0.2s ease; z-index: 2000;
+        }
+        [data-tooltip]:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+        [data-tooltip]:hover::before { opacity: 1; }
+        .theme-toggle[data-tooltip]::after { bottom: auto; top: calc(100% + 8px); }
+        .theme-toggle[data-tooltip]::before { bottom: auto; top: calc(100% + 4px); border-top-color: transparent; border-bottom-color: var(--text-primary); }
+
+        /* ====== Modal ====== */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);
+            display: flex; align-items: center; justify-content: center; z-index: 3000;
+            animation: fade-in 0.2s ease;
+        }
+        .modal {
+            background: var(--bg-primary); border-radius: 24px; border: 1px solid var(--border-default);
+            box-shadow: var(--shadow-lg); width: 100%; max-width: 420px; animation: slide-up 0.25s ease;
+        }
+        .modal-sm { max-width: 380px; }
+        .modal-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: var(--space-5) var(--space-6); border-bottom: 1px solid var(--border-default);
+        }
+        .modal-title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+        .modal-close {
+            width: 32px; height: 32px; border-radius: 50%; border: none;
+            background: transparent; color: var(--text-tertiary); cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 16px;
+            transition: background var(--transition-fast);
+        }
+        .modal-close:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .modal-body { padding: var(--space-5) var(--space-6); }
+
+        /* ====== Toast ====== */
+        .toast-container {
+            position: fixed; top: var(--space-6); right: var(--space-6); z-index: 4000;
+            display: flex; flex-direction: column; gap: var(--space-3); pointer-events: none;
+        }
+        .toast {
+            display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5);
+            border-radius: 16px; background: var(--bg-primary); border: 1px solid var(--border-default);
+            box-shadow: var(--shadow-lg); font-size: 14px; font-weight: 500; color: var(--text-primary);
+            pointer-events: auto; animation: toast-in 0.35s ease;
+            min-width: 240px; max-width: 380px;
+        }
+        .toast.success { border-left: 4px solid var(--accent-green); }
+        .toast.error { border-left: 4px solid var(--accent-red); }
+        .toast.info { border-left: 4px solid var(--accent-blue); }
+        .toast-icon { font-size: 18px; flex-shrink: 0; }
+        .toast-message { flex: 1; }
+        .toast-close {
+            width: 24px; height: 24px; border-radius: var(--radius-sm); border: none;
+            background: transparent; color: var(--text-tertiary); cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 14px;
+            flex-shrink: 0;
+        }
+        .toast-close:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .toast.removing { animation: toast-out 0.3s ease forwards; }
+        @keyframes toast-in {
+            from { opacity: 0; transform: translateX(40px) scale(0.95); }
+            to { opacity: 1; transform: translateX(0) scale(1); }
+        }
+        @keyframes toast-out {
+            from { opacity: 1; transform: translateX(0) scale(1); }
+            to { opacity: 0; transform: translateX(40px) scale(0.95); }
+        }
+
+        /* Global rounded style override */
+        .modal { border-radius: 24px !important; }
+        .modal-close { border-radius: 50% !important; }
+        .btn { border-radius: 20px !important; }
+        .btn-sm { border-radius: 16px !important; }
+        .btn-lg { border-radius: 24px !important; }
+        .toast { border-radius: 16px !important; }
+        .input, .select { border-radius: 12px !important; }
+    </style>
+</head>
+<body>
+    <div class="app-layout">
+        <aside class="sidebar">
+            <div class="sidebar-logo"><div class="logo-icon">⚡</div><span class="logo-text">嵌入式开发平台</span></div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">工作台</div>
+                    <a href="projects.html" class="nav-item"><span class="icon">📁</span><span>我的项目</span></a>
+                    <a href="requirement.html" class="nav-item"><span class="icon">📝</span><span>新建项目</span></a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">开发工具</div>
+                    <a href="selection.html" class="nav-item"><span class="icon">🔧</span><span>器件选型</span></a>
+                    <a href="pinout.html" class="nav-item"><span class="icon">🔌</span><span>引脚分配</span></a>
+                    <a href="schematic.html" class="nav-item"><span class="icon">📐</span><span>原理图</span></a>
+                    <a href="code-editor.html" class="nav-item"><span class="icon">💻</span><span>代码编辑</span></a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">其他</div>
+                    <a href="reverse.html" class="nav-item active"><span class="icon">🔄</span><span>逆向重构</span></a>
+                </div>
+            </nav>
+            <div class="sidebar-footer"><div class="user-info"><div class="user-avatar">张</div><div><div class="user-name">张工</div><div class="user-plan">专业版</div></div></div></div>
+        </aside>
+
+        <main class="main-content page-enter">
+            <header class="top-bar">
+                <div style="display:flex;align-items:center;gap:var(--space-3);">
+                    <button class="hamburger-btn icon-btn" aria-label="菜单" data-tooltip="菜单">☰</button>
+                    <div class="breadcrumb"><a href="projects.html">我的项目</a><span>/</span><span class="current">逆向重构</span></div>
+                </div>
+                <div class="top-bar-right"><button class="icon-btn" onclick="toggleTheme()" aria-label="切换主题" data-tooltip="切换主题"><span id="themeIcon">🌙</span></button></div>
+            </header>
+
+            <div class="page-content">
+                <!-- ====== Step Indicator ====== -->
+                <div class="steps-container animate-slide-up">
+                    <div class="steps">
+                        <div class="step-group">
+                            <div class="step done">
+                                <div class="step-circle"><span class="step-icon">✓</span></div>
+                                <span class="step-label">上传文件</span>
+                            </div>
+                        </div>
+                        <div class="step-line-wrap"><div class="step-line-fill complete"></div></div>
+                        <div class="step-group">
+                            <div class="step done">
+                                <div class="step-circle"><span class="step-icon">✓</span></div>
+                                <span class="step-label">解析识别</span>
+                            </div>
+                        </div>
+                        <div class="step-line-wrap"><div class="step-line-fill complete"></div></div>
+                        <div class="step-group">
+                            <div class="step active">
+                                <div class="step-circle"><span class="step-icon">3</span></div>
+                                <span class="step-label">确认导入</span>
+                                <span class="step-sublabel">当前步骤</span>
+                            </div>
+                        </div>
+                        <div class="step-line-wrap"><div class="step-line-fill empty"></div></div>
+                        <div class="step-group">
+                            <div class="step future">
+                                <div class="step-circle"><span class="step-icon">4</span></div>
+                                <span class="step-label">生成报告</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ====== Upload Zone (with file preview) ====== -->
+                <div class="upload-zone has-file animate-slide-up" id="uploadZone">
+                    <div class="file-preview" id="filePreview">
+                        <div class="file-thumb">.PDSPRJ</div>
+                        <div class="file-info">
+                            <div class="file-name">温度监控系统_v2.pdsprj</div>
+                            <div class="file-meta">Proteus 8.x 工程文件 · 2.4 MB · 上传于 2 分钟前</div>
+                        </div>
+                        <button class="file-remove icon-btn" onclick="resetUpload()" aria-label="移除文件" data-tooltip="移除文件">✕</button>
+                    </div>
+                    <div class="upload-default" id="uploadDefault" style="display:none;">
+                        <div class="upload-icon-wrapper">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>
+                                <path d="M6 8h2M6 11h4M14 8h4M14 11h2M10 8v6"/>
+                            </svg>
+                        </div>
+                        <div class="upload-title">拖拽工程文件到此处</div>
+                        <div class="upload-desc">或 <span class="upload-browse" onclick="document.getElementById('fileInput').click()">点击浏览</span> 选择文件</div>
+                        <div class="upload-formats">
+                            <span>支持格式:</span>
+                            <span class="fmt">.pdsprj</span>
+                            <span class="fmt">.SchDoc</span>
+                            <span class="fmt">.kicad_sch</span>
+                            <span class="fmt">.brd</span>
+                        </div>
+                    </div>
+                    <input type="file" id="fileInput" accept=".pdsprj,.SchDoc,.kicad_sch,.brd" style="display:none;" onchange="handleFileSelect(event)">
+                </div>
+
+                <!-- ====== Parse Results (Enhanced) ====== -->
+                <div class="result-card animate-fade-in">
+                    <div class="result-header">
+                        <div class="result-title">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                            解析结果
+                        </div>
+                        <span class="tag tag-green">✓ 解析完成</span>
+                    </div>
+                    <div class="result-body">
+                        <div class="result-grid">
+                            <div class="result-item">
+                                <div class="result-item-icon" style="background:var(--accent-blue-light);">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-blue)" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                </div>
+                                <div class="result-item-label">文件类型</div>
+                                <div class="result-item-value">Proteus 工程</div>
+                                <div class="result-item-sub">pdsprj 格式 v8.x</div>
+                                <div class="confidence-meter">
+                                    <div class="confidence-label high">置信度 98%</div>
+                                    <div class="confidence-bar-bg"><div class="confidence-bar-fill high" style="width:98%"></div></div>
+                                </div>
+                            </div>
+                            <div class="result-item">
+                                <div class="result-item-icon" style="background:var(--accent-green-light);">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                                </div>
+                                <div class="result-item-label">识别元件</div>
+                                <div class="result-item-value">8 种</div>
+                                <div class="result-item-sub">共 14 个器件实例</div>
+                                <div class="confidence-meter">
+                                    <div class="confidence-label high">置信度 92%</div>
+                                    <div class="confidence-bar-bg"><div class="confidence-bar-fill high" style="width:92%"></div></div>
+                                </div>
+                            </div>
+                            <div class="result-item">
+                                <div class="result-item-icon" style="background:var(--accent-purple-light);">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-purple)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>
+                                </div>
+                                <div class="result-item-label">网络连接</div>
+                                <div class="result-item-value">12 条</div>
+                                <div class="result-item-sub">电源网络 3 条</div>
+                                <div class="confidence-meter">
+                                    <div class="confidence-label medium">置信度 85%</div>
+                                    <div class="confidence-bar-bg"><div class="confidence-bar-fill medium" style="width:85%"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ====== Component List (Enhanced) ====== -->
+                <div class="result-card animate-fade-in">
+                    <div class="result-header">
+                        <div class="result-title">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+                            识别到的器件
+                        </div>
+                        <div style="display:flex;gap:var(--space-2);">
+                            <button class="btn btn-secondary btn-md" style="font-size:13px;" data-tooltip="全选器件">全选</button>
+                            <button class="btn btn-secondary btn-md" style="font-size:13px;" data-tooltip="反选器件">反选</button>
+                        </div>
+                    </div>
+                    <div class="result-body">
+                        <div class="component-grid">
+                            <!-- STM32 -->
+                            <div class="component-card">
+                                <div class="component-thumb" style="background:var(--accent-blue-light);">
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent-blue)" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 14h3M20 9h3M20 14h3"/></svg>
+                                </div>
+                                <div class="component-info">
+                                    <div class="component-top">
+                                        <span class="component-name">STM32F103C8T6</span>
+                                        <span class="component-category cat-ic">IC</span>
+                                    </div>
+                                    <div class="component-detail">MCU · ARM Cortex-M3 · 72MHz</div>
+                                    <div class="component-bottom">
+                                        <span class="component-match match-high">匹配 99%</span>
+                                        <span class="component-qty">×1</span>
+                                        <a href="#" class="component-link">查看规格书 →</a>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- DHT11 -->
+                            <div class="component-card">
+                                <div class="component-thumb" style="background:var(--accent-green-light);">
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="1.5"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+                                </div>
+                                <div class="component-info">
+                                    <div class="component-top">
+                                        <span class="component-name">DHT11</span>
+                                        <span class="component-category cat-sensor">传感器</span>
+                                    </div>
+                                    <div class="component-detail">温湿度传感器 · 数字输出</div>
+                                    <div class="component-bottom">
+                                        <span class="component-match match-high">匹配 96%</span>
+                                        <span class="component-qty">×1</span>
+                                        <a href="#" class="component-link">查看规格书 →</a>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- LCD1602 -->
+                            <div class="component-card">
+                                <div class="component-thumb" style="background:var(--accent-orange-light);">
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent-orange)" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+                                </div>
+                                <div class="component-info">
+                                    <div class="component-top">
+                                        <span class="component-name">LCD1602</span>
+                                        <span class="component-category cat-display">显示器</span>
+                                    </div>
+                                    <div class="component-detail">字符液晶 16×2 · I2C/SPI</div>
+                                    <div class="component-bottom">
+                                        <span class="component-match match-high">匹配 94%</span>
+                                        <span class="component-qty">×1</span>
+                                        <a href="#" class="component-link">查看规格书 →</a>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- ESP8266 -->
+                            <div class="component-card">
+                                <div class="component-thumb" style="background:var(--accent-purple-light);">
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent-purple)" stroke-width="1.5"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+                                </div>
+                                <div class="component-info">
+                                    <div class="component-top">
+                                        <span class="component-name">ESP8266</span>
+                                        <span class="component-category cat-ic">IC</span>
+                                    </div>
+                                    <div class="component-detail">WiFi 模块 ESP-01 · 80MHz</div>
+                                    <div class="component-bottom">
+                                        <span class="component-match match-high">匹配 97%</span>
+                                        <span class="component-qty">×1</span>
+                                        <a href="#" class="component-link">查看规格书 →</a>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- LM7805 -->
+                            <div class="component-card">
+                                <div class="component-thumb" style="background:var(--accent-red-light);">
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent-red)" stroke-width="1.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                                </div>
+                                <div class="component-info">
+                                    <div class="component-top">
+                                        <span class="component-name">LM7805</span>
+                                        <span class="component-category cat-power">电源</span>
+                                    </div>
+                                    <div class="component-detail">5V 稳压器 · TO-220</div>
+                                    <div class="component-bottom">
+                                        <span class="component-match match-high">匹配 91%</span>
+                                        <span class="component-qty">×1</span>
+                                        <a href="#" class="component-link">查看规格书 →</a>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- LED/Resistors/Capacitors -->
+                            <div class="component-card">
+                                <div class="component-thumb" style="background:var(--bg-tertiary);">
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                </div>
+                                <div class="component-info">
+                                    <div class="component-top">
+                                        <span class="component-name">无源器件</span>
+                                        <span class="component-category cat-passive">混合</span>
+                                    </div>
+                                    <div class="component-detail">LED ×3 · 电阻 ×4 · 电容 ×2</div>
+                                    <div class="component-bottom">
+                                        <span class="component-match match-high">匹配 100%</span>
+                                        <span class="component-qty">×9</span>
+                                        <a href="#" class="component-link">查看规格书 →</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ====== Analysis Report (Enhanced) ====== -->
+                <div class="result-card animate-fade-in">
+                    <div class="result-header">
+                        <div class="result-title">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-orange)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                            分析报告
+                        </div>
+                        <button class="btn btn-success btn-md" onclick="openModal('exportReportModal')" style="font-size:13px;" data-tooltip="导出分析报告">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                            导出报告
+                        </button>
+                    </div>
+                    <div class="result-body">
+                        <!-- Design Score Banner -->
+                        <div class="score-banner">
+                            <div class="score-circle">
+                                <svg viewBox="0 0 80 80">
+                                    <circle class="track" cx="40" cy="40" r="36"/>
+                                    <circle class="fill" cx="40" cy="40" r="36"/>
+                                </svg>
+                                <span class="score-value">85</span>
+                            </div>
+                            <div class="score-detail">
+                                <div class="score-title">Design Score: 85/100</div>
+                                <div class="score-subtitle">整体设计质量良好。核心选型合理，部分器件有优化空间。</div>
+                                <div class="score-badges">
+                                    <span class="tag tag-green">核心选型 ✓</span>
+                                    <span class="tag tag-orange">电源效率 ⚠</span>
+                                    <span class="tag tag-blue">布局优化 💡</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Optimization Suggestions -->
+                        <div class="analysis-section">
+                            <div class="analysis-section-header">
+                                <div class="analysis-section-icon" style="background:var(--accent-orange-light);">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-orange)" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                </div>
+                                <span class="analysis-section-title">优化建议</span>
+                            </div>
+
+                            <div class="analysis-item important">
+                                <span class="analysis-num">1</span>
+                                <span class="analysis-text">LCD1602 可替换为 <strong>SSD1306 OLED</strong>，体积更小、功耗更低、支持图形显示</span>
+                                <span class="priority-badge priority-important">重要</span>
+                            </div>
+                            <div class="analysis-item suggestion">
+                                <span class="analysis-num">2</span>
+                                <span class="analysis-text">LM7805 效率较低，建议替换为 <strong>AMS1117-3.3 LDO</strong> 或 DC-DC 降压模块以提升能效</span>
+                                <span class="priority-badge priority-suggestion">建议</span>
+                            </div>
+                            <div class="analysis-item ok">
+                                <span class="analysis-num">3</span>
+                                <span class="analysis-text">MCU 选型合理，<strong>STM32F103C8T6</strong> 满足当前功能需求，引脚资源充足</span>
+                                <span class="priority-badge" style="background:var(--accent-green);color:white;">良好</span>
+                            </div>
+                        </div>
+
+                        <!-- Design Strengths -->
+                        <div class="analysis-section">
+                            <div class="analysis-section-header">
+                                <div class="analysis-section-icon" style="background:var(--accent-green-light);">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2" stroke-linecap="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                </div>
+                                <span class="analysis-section-title">设计亮点</span>
+                            </div>
+
+                            <div class="analysis-item ok">
+                                <span class="analysis-num">1</span>
+                                <span class="analysis-text">WiFi 模块 <strong>ESP8266</strong> 选型恰当，满足物联网通信需求，成本控制良好</span>
+                            </div>
+                            <div class="analysis-item ok">
+                                <span class="analysis-num">2</span>
+                                <span class="analysis-text">传感器选择合理，<strong>DHT11</strong> 适合温湿度监测场景，性价比高</span>
+                            </div>
+                            <div class="analysis-item ok">
+                                <span class="analysis-num">3</span>
+                                <span class="analysis-text">电源管理方案可行，输入输出电压范围匹配系统需求</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ====== Actions ====== -->
+                <div class="form-actions animate-fade-in">
+                    <button class="btn btn-secondary btn-lg" data-tooltip="重新上传文件">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                        重新上传
+                    </button>
+                    <button class="btn btn-success btn-lg" data-tooltip="确认导入到新项目">
+                        确认导入到新项目
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Export Report Modal -->
+    <div class="modal-overlay" id="exportReportModal" style="display:none">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3 class="modal-title">导出分析报告</h3>
+                <button class="modal-close" onclick="closeModal('exportReportModal')">✕</button>
+            </div>
+            <div class="modal-body">
+                <div style="display:flex;flex-direction:column;gap:10px">
+                    <div class="btn btn-ghost btn-md" style="justify-content:flex-start;padding:14px 16px" onclick="closeModal('exportReportModal');showToast('success','已导出PDF报告')">
+                        📄 导出 PDF 报告
+                    </div>
+                    <div class="btn btn-ghost btn-md" style="justify-content:flex-start;padding:14px 16px" onclick="closeModal('exportReportModal');showToast('success','已复制到剪贴板')">
+                        📋 复制到剪贴板
+                    </div>
+                    <div class="btn btn-ghost btn-md" style="justify-content:flex-start;padding:14px 16px" onclick="closeModal('exportReportModal');showToast('success','已发送邮件')">
+                        📧 发送邮件
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button class="theme-toggle" onclick="toggleTheme()" aria-label="切换主题" data-tooltip="切换主题"><span id="themeIconToggle">🌙</span></button>
+
+    <script>
+        function toggleTheme() {
+            const h = document.documentElement;
+            const t = h.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            h.setAttribute('data-theme', t);
+            document.getElementById('themeIcon').textContent = t === 'dark' ? '☀️' : '🌙';
+            document.getElementById('themeIconToggle').textContent = t === 'dark' ? '☀️' : '🌙';
+        }
+
+        // Upload zone drag & drop
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const filePreview = document.getElementById('filePreview');
+        const uploadDefault = document.getElementById('uploadDefault');
+
+        ['dragenter', 'dragover'].forEach(evt => {
+            uploadZone.addEventListener(evt, e => {
+                e.preventDefault();
+                if (!uploadZone.classList.contains('has-file')) {
+                    uploadZone.classList.add('dragging');
+                }
+            });
+        });
+        ['dragleave', 'drop'].forEach(evt => {
+            uploadZone.addEventListener(evt, e => {
+                e.preventDefault();
+                uploadZone.classList.remove('dragging');
+            });
+        });
+        uploadZone.addEventListener('drop', e => {
+            const files = e.dataTransfer.files;
+            if (files.length > 0) showFile(files[0]);
+        });
+        uploadZone.addEventListener('click', e => {
+            if (!uploadZone.classList.contains('has-file') && e.target.closest('.upload-browse')) {
+                fileInput.click();
+            }
+        });
+        function handleFileSelect(e) {
+            if (e.target.files.length > 0) showFile(e.target.files[0]);
+        }
+        function showFile(file) {
+            const ext = file.name.split('.').pop().toUpperCase();
+            const size = file.size < 1024 * 1024
+                ? (file.size / 1024).toFixed(1) + ' KB'
+                : (file.size / (1024 * 1024)).toFixed(1) + ' MB';
+            document.querySelector('.file-thumb').textContent = '.' + ext;
+            document.querySelector('.file-name').textContent = file.name;
+            document.querySelector('.file-meta').textContent = ext + ' 文件 · ' + size + ' · 上传于 刚刚';
+            uploadZone.classList.add('has-file');
+            filePreview.style.display = 'flex';
+            uploadDefault.style.display = 'none';
+        }
+        function resetUpload() {
+            uploadZone.classList.remove('has-file');
+            filePreview.style.display = 'none';
+            uploadDefault.style.display = 'block';
+            fileInput.value = '';
+        }
+
+        // Hamburger
+        document.querySelector('.hamburger-btn')?.addEventListener('click', () => {
+            document.body.classList.toggle('sidebar-open');
+        });
+
+        // Modal
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            if (modal) {
+                modal.style.display = 'flex';
+                document.body.style.overflow = 'hidden';
+            }
+        }
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            if (modal) {
+                modal.style.display = 'none';
+                document.body.style.overflow = '';
+            }
+        }
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', e => {
+                if (e.target === overlay) closeModal(overlay.id);
+            });
+        });
+
+        // Toast
+        function showToast(type, message) {
+            const container = document.getElementById('toastContainer');
+            const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+            const toast = document.createElement('div');
+            toast.className = 'toast ' + type;
+            toast.innerHTML = '<span class="toast-icon">' + (icons[type] || 'ℹ️') + '</span>' +
+                '<span class="toast-message">' + message + '</span>' +
+                '<button class="toast-close" onclick="dismissToast(this.parentElement)">✕</button>';
+            container.appendChild(toast);
+            setTimeout(() => dismissToast(toast), 3500);
+        }
+        function dismissToast(toast) {
+            if (!toast || toast.classList.contains('removing')) return;
+            toast.classList.add('removing');
+            setTimeout(() => toast.remove(), 300);
+        }
+    </script>
+</body>
+</html>
